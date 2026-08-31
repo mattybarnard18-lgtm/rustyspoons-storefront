@@ -2,9 +2,14 @@
 
 ![Duster Theme Banner](duster-theme-banner.png)
 
-A complete, modern storefront application built with Next.js that demonstrates full integration with the Tip4Serv API. This is a reference implementation for developers building checkout-enabled marketplaces.
+Build your own fully customized online store using Next.js, TypeScript, Tailwind CSS and the Tip4Serv API.
+
+Duster is a free, open-source headless commerce starter with products, categories, cart and a production-ready checkout integration.
+
+Fork it. Customize the design. Connect your Tip4Serv API key. Start selling.
 
 🔗 **[Live Demo → duster-theme.vercel.app](https://duster-theme.vercel.app/)**
+
 
 ## Overview
 
