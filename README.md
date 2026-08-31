@@ -1,4 +1,4 @@
-# Duster Theme - Tip4Serv Storefront
+# Duster — Open Source Next.js E-commerce Storefront powered by Tip4Serv
 
 ![Duster Theme Banner](duster-theme-banner.png)
 
