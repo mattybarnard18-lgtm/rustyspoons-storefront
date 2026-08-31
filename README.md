@@ -1,57 +1,213 @@
-# Duster — Open Source Next.js E-commerce Storefront powered by Tip4Serv
+# Duster — Open Source Next.js E-commerce Storefront
 
 ![Duster Theme Banner](duster-theme-banner.png)
 
-Build your own fully customized online store using Next.js, TypeScript, Tailwind CSS and the Tip4Serv API.
+**Build a fully custom online store with Next.js, TypeScript and Tailwind CSS — powered by the Tip4Serv API.**
 
-Duster is a free, open-source headless commerce starter with products, categories, cart and a production-ready checkout integration.
+Duster is a free and open-source **Next.js e-commerce storefront starter** that demonstrates how to build a completely custom frontend while using **Tip4Serv as the commerce backend**.
 
-Fork it. Customize the design. Connect your Tip4Serv API key. Start selling.
+Products, categories, currencies and store information are retrieved from the Tip4Serv API, while checkout and payments are handled securely by Tip4Serv.
+
+**Fork it. Customize it. Connect your Tip4Serv API key. Start selling.**
 
 🔗 **[Live Demo → duster-theme.vercel.app](https://duster-theme.vercel.app/)**
+🚀 **[Create a Tip4Serv Store](https://tip4serv.com/register)**
+📚 **[Tip4Serv API Documentation](https://tip4serv.gitbook.io/tip4serv-api)**
+🔑 **[Get your API Key](https://tip4serv.com/dashboard/api-keys)**
 
+---
 
-## Overview
+## Why Duster?
 
-Duster Theme is a production-ready example of:
+Most e-commerce platforms limit how much you can customize your storefront.
 
-- Dark-themed gaming marketplace UI with neon accents
-- Server-side API proxying for secure key handling
-- Dynamic checkout flow with form-based identifier collection
-- Client-side cart management with persistent storage
-- TanStack Query for efficient API data fetching and caching
-- Full TypeScript type safety with Zod validation
+With the **Tip4Serv API**, your frontend is completely yours.
+
+Duster provides a production-ready starting point that lets you build the design and user experience you want while Tip4Serv handles the commerce infrastructure behind it.
+
+You can use Duster as a starting point for:
+
+* 🎮 Game server webstores
+* 📦 Digital product stores
+* 💬 Discord membership stores
+* 👑 VIP & subscription stores
+* 🛒 Custom e-commerce storefronts
+* 🎨 Fully custom Tip4Serv stores
+* 🤖 AI-generated storefronts
+
+You are not limited to the Duster design.
+
+**Keep the Tip4Serv integration and replace the entire frontend with your own.**
+
+---
+
+## You Build the Frontend. Tip4Serv Handles the Commerce.
+
+Duster demonstrates how developers can use Tip4Serv as a **headless commerce backend**.
+
+Your application controls:
+
+* Design
+* Pages
+* Navigation
+* Product presentation
+* User experience
+* Branding
+* Animations
+* Custom frontend logic
+
+Tip4Serv provides the commerce layer, including:
+
+* Products & categories
+* Product pricing
+* Multi-currency support
+* Shopping checkout
+* Payment processing integrations
+* Subscriptions
+* Customer identification
+* Game server purchase delivery
+* Discord reward delivery
+* Custom product fields
+* Server selection
+* Coupons & promotions
+* Store configuration
+* API integration
+
+This means you can focus on building the storefront instead of rebuilding an entire commerce backend.
+
+👉 **[Explore the Tip4Serv API](https://tip4serv.gitbook.io/tip4serv-api)**
+
+---
+
+## Build Your Store with AI
+
+Duster is particularly useful as a starting point for **AI-assisted development**.
+
+Clone the repository, connect your Tip4Serv API key and use your favorite AI coding assistant to transform the storefront.
+
+For example:
+
+> "Turn this storefront into a modern Minecraft server shop with a dark green design while keeping the Tip4Serv API integration."
+
+Or:
+
+> "Redesign this storefront for selling digital downloads. Keep the existing product, cart and checkout logic."
+
+Or:
+
+> "Create a futuristic Palworld server store using the existing Tip4Serv API integration."
+
+You can use tools such as ChatGPT, Claude, Cursor, GitHub Copilot or other AI coding assistants to modify the frontend while keeping the commerce integration intact.
+
+This makes Duster a useful **AI-ready e-commerce starter** for developers and non-designers who want complete control over their storefront.
+
+---
+
+## Features
+
+### 🛒 Complete Storefront
+
+Duster includes:
+
+* Homepage
+* Product catalog
+* Categories
+* Product pages
+* Shopping cart
+* Dynamic checkout
+* Success page
+* Canceled payment page
+* Pending payment page
+
+### 🔐 Secure API Integration
+
+Your `TIP4SERV_API_KEY` stays on the server.
+
+The browser never communicates directly with authenticated Tip4Serv API endpoints.
+
+Next.js Route Handlers act as a secure proxy between the storefront and Tip4Serv.
+
+### 🧩 Dynamic Checkout
+
+Duster automatically retrieves the identifiers required for the products in the customer's cart.
+
+For example:
+
+* Email
+* Discord ID
+* Minecraft username
+* Game identifiers
+* Custom fields
+* Server selection
+
+The checkout form automatically adapts to the products being purchased.
+
+### 🛍️ Persistent Shopping Cart
+
+Cart state is handled with Zustand and stored locally so customers don't lose their cart when navigating between pages.
+
+### ⚡ Modern Stack
+
+Built using:
+
+* **Next.js 15+**
+* **TypeScript**
+* **Tailwind CSS v4**
+* **TanStack Query**
+* **Zustand**
+* **Framer Motion**
+* **Zod**
+* **Lucide React**
+
+---
+
+## Live Demo
+
+See the storefront in action:
+
+### 👉 https://duster-theme.vercel.app/
+
+The demo shows how a completely custom frontend can retrieve products and store information from Tip4Serv while using the Tip4Serv checkout infrastructure.
+
+---
 
 ## Architecture
 
 ### Tech Stack
 
-- **Framework**: Next.js 15+ with App Router
-- **Language**: TypeScript
-- **Styling**: Tailwind CSS v4
-- **State Management**: Zustand (cart) + TanStack Query (server data)
-- **Animations**: Framer Motion
-- **Validation**: Zod
-- **Icons**: Lucide React
+* **Framework**: Next.js 15+ with App Router
+* **Language**: TypeScript
+* **Styling**: Tailwind CSS v4
+* **State Management**: Zustand (cart) + TanStack Query (server data)
+* **Animations**: Framer Motion
+* **Validation**: Zod
+* **Icons**: Lucide React
 
 ### Key Design Decisions
 
-1. **Server-Only API Keys**: Tip4Serv API key is only accessible in Node.js environment (Route Handlers, server components). Never exposed to browser.
+1. **Server-Only API Keys**
+   The Tip4Serv API key is only accessible in the Node.js environment through Route Handlers and server components. It is never exposed to the browser.
 
-2. **Lightweight Caching**: In-memory cache (TTL: 5 minutes) for store info, theme, categories, and products. No external cache required.
+2. **Lightweight Caching**
+   In-memory cache with a 5-minute TTL for store information, theme, categories and products. No external cache is required.
 
-3. **Dynamic Checkout Form**: Identifiers are fetched dynamically from the checkout endpoint, allowing the form to adapt to product requirements without hardcoding fields.
+3. **Dynamic Checkout Form**
+   Identifiers are fetched dynamically from the checkout endpoint, allowing the checkout form to adapt to product requirements without hardcoding fields.
 
-4. **Client-Side Cart**: Uses Zustand with localStorage persistence. Cart operations are optimistic and do not require server calls until checkout.
+4. **Client-Side Cart**
+   Zustand with localStorage persistence provides fast cart interactions without server requests until checkout.
 
-5. **Minimal Backend Logic**: Route handlers only proxy requests, validate responses with Zod, and apply caching. All complex state lives client-side.
+5. **Minimal Backend Logic**
+   Route handlers proxy requests, validate responses with Zod and apply caching while Tip4Serv handles the commerce infrastructure.
+
+---
 
 ## Project Structure
 
-```
+```text
 .
 ├── app/
-│   ├── api/tip4serv/           # API proxy route handlers
+│   ├── api/tip4serv/
 │   │   ├── store/
 │   │   │   ├── whoami/
 │   │   │   ├── theme/
@@ -60,17 +216,17 @@ Duster Theme is a production-ready example of:
 │   │   └── checkout/
 │   │       ├── identifiers/
 │   │       └── route.ts
-│   ├── checkout/               # Checkout flow pages
+│   ├── checkout/
 │   │   ├── page.tsx
 │   │   ├── success/
 │   │   ├── canceled/
 │   │   └── pending/
-│   ├── product/[id]/           # Product detail page
-│   ├── shop/                   # Shop listing page
-│   ├── cart/                   # Cart page
-│   ├── layout.tsx              # Root layout with providers
-│   ├── page.tsx                # Home page
-│   └── globals.css             # Dark theme + utility styles
+│   ├── product/[id]/
+│   ├── shop/
+│   ├── cart/
+│   ├── layout.tsx
+│   ├── page.tsx
+│   └── globals.css
 ├── components/
 │   ├── layout/
 │   │   ├── header.tsx
@@ -80,101 +236,164 @@ Duster Theme is a production-ready example of:
 │   └── providers/
 │       └── query-provider.tsx
 ├── hooks/
-│   ├── use-api.ts              # TanStack Query hooks
-│   └── use-cart.ts             # Zustand cart store
+│   ├── use-api.ts
+│   └── use-cart.ts
 ├── lib/
-│   ├── config.ts               # Environment configuration
-│   ├── schemas.ts              # Zod schemas for validation
-│   └── api-client.ts           # Fetch + cache utilities
-├── public/                     # Static assets
-├── .env.example                # Environment template
-├── .env.local                  # Local env (git ignored)
+│   ├── config.ts
+│   ├── schemas.ts
+│   └── api-client.ts
+├── public/
+├── .env.example
 └── package.json
 ```
 
-## Environment Setup
+---
 
-### Prerequisites
+# Quick Start
 
-- Node.js 18+
-- npm or yarn
+## Prerequisites
 
-### Installation
+You need:
 
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/Tip4Serv/duster-theme.git
-  cd duster-theme
-   ```
+* Node.js 18+
+* npm or yarn
+* A Tip4Serv account
+* A Tip4Serv API key
 
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
+Don't have a Tip4Serv store yet?
 
-3. Configure environment variables:
-   ```bash
-   cp .env.example .env.local
-   ```
+👉 **[Create your Tip4Serv account](https://tip4serv.com/register)**
 
-4. Edit `.env.local` and add your credentials:
-   ```env
-   TIP4SERV_API_KEY=your_jwt_token_here
-   TIP4SERV_API_BASE=https://api.tip4serv.com/v1
-   NEXT_PUBLIC_SITE_URL=http://localhost:3000
-   ```
-(You can find your API key here : https://tip4serv.com/dashboard/api-keys)
-### Required Environment Variables
+---
 
-| Variable | Purpose | Required | Example |
-|----------|---------|----------|---------|
-| `TIP4SERV_API_KEY` | JWT token for API authentication | Yes | `eyJ0eXAi...` |
-| `TIP4SERV_API_BASE` | API base URL | Yes | `https://api.tip4serv.com/v1` |
-| `NEXT_PUBLIC_SITE_URL` | Application URL for redirects | Yes | `http://localhost:3000` |
+## Installation
 
-**Security Note**: The API key is only accessible in Node.js (Route Handlers). It is never exposed to the browser, even though the name `NEXT_PUBLIC` doesn't apply here due to the `next/server` import guard.
+### 1. Clone the repository
 
-## Running the Application
+```bash
+git clone https://github.com/Tip4Serv/tip4serv-nextjs-storefront.git
+cd tip4serv-nextjs-storefront
+```
 
-### Development
+### 2. Install dependencies
+
+```bash
+npm install
+```
+
+### 3. Create your environment file
+
+```bash
+cp .env.example .env.local
+```
+
+### 4. Add your Tip4Serv API key
+
+```env
+TIP4SERV_API_KEY=your_jwt_token_here
+TIP4SERV_API_BASE=https://api.tip4serv.com/v1
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+```
+
+Generate or retrieve your API key here:
+
+👉 **https://tip4serv.com/dashboard/api-keys**
+
+### 5. Start the storefront
 
 ```bash
 npm run dev
 ```
 
-The app will be available at `http://localhost:3000`.
+Open:
 
-### Production Build
-
-```bash
-npm run build
-npm start
+```text
+http://localhost:3000
 ```
 
-## API Integration
+Your Tip4Serv products should now appear automatically in your custom storefront.
 
-### Authenticated Endpoints (Server Proxy)
+---
 
-These endpoints require the `TIP4SERV_API_KEY` and are called via `/api/tip4serv/*`:
+## Environment Variables
 
-- `GET /api/tip4serv/store/whoami` - Fetch store information
-- `GET /api/tip4serv/store/theme` - Fetch theme configuration
-- `GET /api/tip4serv/store/categories` - Fetch product categories
-- `GET /api/tip4serv/store/products` - Fetch product list
-- `GET /api/tip4serv/store/product/[id]` - Fetch single product details
+| Variable               | Purpose                          | Required | Example                       |
+| ---------------------- | -------------------------------- | -------- | ----------------------------- |
+| `TIP4SERV_API_KEY`     | JWT token for API authentication | Yes      | `eyJ0eXAi...`                 |
+| `TIP4SERV_API_BASE`    | API base URL                     | Yes      | `https://api.tip4serv.com/v1` |
+| `NEXT_PUBLIC_SITE_URL` | Application URL for redirects    | Yes      | `http://localhost:3000`       |
 
-### Public Endpoints (Client-Safe)
+> **Security:** Never expose your Tip4Serv API key in client-side code or commit `.env.local` to GitHub.
 
-These are proxied for consistency but don't require auth:
+The implementation included in Duster keeps authenticated API requests server-side.
 
-- `GET /api/tip4serv/checkout/identifiers?store={store_id}&products=[{product_id1},{product_id2}]` - Fetch required checkout fields
-- `POST /api/tip4serv/checkout?store={store_id}` - Create checkout session
+---
 
-## Checkout Flow
+# How It Works
 
-The checkout flow follows this mandatory sequence:
+The basic architecture is:
 
-### 1. Build Cart Client-Side
+```text
+Customer
+   │
+   ▼
+Your Next.js Storefront
+   │
+   ▼
+Next.js Server API Routes
+   │
+   ▼
+Tip4Serv API
+   │
+   ├── Products
+   ├── Categories
+   ├── Store Information
+   └── Checkout
+            │
+            ▼
+       Payment Gateway
+            │
+            ▼
+     Purchase Completed
+            │
+            ▼
+ Game / Discord / Digital Delivery
+```
+
+Your frontend remains completely customizable while Tip4Serv provides the underlying commerce infrastructure.
+
+---
+
+# API Integration
+
+## Authenticated Endpoints
+
+These endpoints require `TIP4SERV_API_KEY` and are called through `/api/tip4serv/*`:
+
+```text
+GET /api/tip4serv/store/whoami
+GET /api/tip4serv/store/theme
+GET /api/tip4serv/store/categories
+GET /api/tip4serv/store/products
+GET /api/tip4serv/store/product/[id]
+```
+
+## Checkout Endpoints
+
+```text
+GET /api/tip4serv/checkout/identifiers
+POST /api/tip4serv/checkout
+```
+
+See the complete API documentation:
+
+### 👉 [Tip4Serv API Documentation](https://tip4serv.gitbook.io/tip4serv-api)
+
+---
+
+# Checkout Flow
+
+## 1. Build the Cart
 
 ```typescript
 const cart = useCart();
@@ -183,18 +402,33 @@ cart.addItem(product, quantity);
 
 Cart state is stored in localStorage and persists across sessions.
 
-### 2. Fetch Required Identifiers
+---
 
-When the user reaches checkout, the app queries which user fields are required:
+## 2. Retrieve Required Customer Identifiers
+
+Before checkout, Duster asks Tip4Serv which customer identifiers are required for the products being purchased.
 
 ```typescript
 const { data: identifiers } = useCheckoutIdentifiers(storeId, productIds);
-// Example response: { identifiers: ['email', 'minecraft_username', 'discord_id'] }
 ```
 
-### 3. Render Dynamic Form
+Example:
 
-The checkout page renders form fields based on the required identifiers:
+```typescript
+{
+  identifiers: [
+    'email',
+    'minecraft_username',
+    'discord_id'
+  ]
+}
+```
+
+---
+
+## 3. Generate the Checkout Form
+
+The required fields are rendered dynamically:
 
 ```typescript
 const requiredIdentifiers = identifiersData?.identifiers || [];
@@ -209,9 +443,13 @@ const requiredIdentifiers = identifiersData?.identifiers || [];
 ))}
 ```
 
-### 4. Validate and Submit
+This allows the same storefront to work with different Tip4Serv stores and product configurations.
 
-On form submission, all required fields are validated. The cart contents are transformed into the Tip4Serv checkout format:
+---
+
+## 4. Create the Checkout
+
+Example:
 
 ```typescript
 const checkoutData = {
@@ -220,16 +458,15 @@ const checkoutData = {
       product_id: 87,
       type: 'addtocart',
       quantity: 1,
-      custom_fields: { /* if applicable */ },
-      server_selection: 1, /* if applicable */
-      donation_amount: 0.00, /* if applicable */
+      custom_fields: {},
+      server_selection: 1,
+      donation_amount: 0.00,
     }
   ],
   user: {
     email: 'user@example.com',
     minecraft_username: 'PlayerName',
     discord_id: '123456789',
-    // ... other required identifiers
   },
   redirect_success_checkout: 'https://yourdomain.com/checkout/success',
   redirect_canceled_checkout: 'https://yourdomain.com/checkout/canceled',
@@ -237,229 +474,312 @@ const checkoutData = {
 };
 ```
 
-### 5. Redirect to Payment Gateway
+---
 
-The checkout endpoint returns a URL:
+## 5. Redirect to Payment
+
+The Tip4Serv checkout endpoint returns the checkout URL:
 
 ```typescript
 POST /api/tip4serv/checkout?store=762&redirect=true
-// Response: { url: 'https://checkout.tip4serv.com/...' }
 ```
 
-The browser is redirected to this URL. After payment, users are directed back to success/canceled/pending pages.
-
-## API Testing Guide
-
-### Test with cURL
-
-Before integrating endpoints, validate them with curl:
-
-```bash
-# Test store info
-$headers = @{ "Authorization" = "Bearer YOUR_API_KEY" }
-$response = Invoke-RestMethod -Uri "https://api.tip4serv.com/v1/store/whoami" `
-  -Headers $headers -Method Get
-$response | ConvertTo-Json
-```
-
-### Expected Responses
-
-All responses are validated against Zod schemas. See [lib/schemas.ts](lib/schemas.ts) for full type definitions.
-
-Example `/store/whoami` response:
+Example response:
 
 ```json
 {
-  "id": 762,
-  "title": "Duster Theme",
-  "description": "Premium gaming products",
-  "domain": "teststore",
-  "logo": "https://cdn.example.com/logo.png",
-  "currency": "USD",
-  "timezone": "Europe/London",
-  "color": "#d4ff00"
+  "url": "https://checkout.tip4serv.com/..."
 }
 ```
 
-## Data Fetching
+The customer is redirected to the Tip4Serv checkout to complete payment.
 
-### Using Hooks
+After payment, they return to the appropriate success, canceled or pending page configured by your storefront.
+
+---
+
+# Data Fetching
+
+## Using Hooks
 
 ```typescript
-// In any client component
 import { useProducts, useProduct } from '@/hooks/use-api';
 
 export function MyComponent() {
   const { data: products, isLoading } = useProducts({ maxPage: 20 });
   const { data: product } = useProduct(87);
 
-  if (isLoading) return <div>Loading...</div>;
-  
+  if (isLoading) {
+    return <div>Loading...</div>;
+  }
+
   return <div>{products?.products.length} products</div>;
 }
 ```
 
-### Caching Behavior
+---
 
-- Server-side cache (TTL: 5 min) reduces redundant API calls
-- TanStack Query caches (TTL: 1 min) for client-side data
-- Stale-while-revalidate: queries marked stale after TTL but returned immediately if cached
+## Caching
 
-### Cache Invalidation
+Duster uses two caching layers:
 
-To refresh data in development:
+* Server-side cache: 5-minute TTL
+* TanStack Query client cache: 1-minute TTL
+
+Queries can be invalidated manually:
 
 ```typescript
-queryClient.invalidateQueries({ queryKey: ['store', 'products'] });
+queryClient.invalidateQueries({
+  queryKey: ['store', 'products']
+});
 ```
 
-## Cart Management
+---
 
-### Add/Remove/Update
+# Cart Management
 
 ```typescript
 const cart = useCart();
 
-// Add product
 cart.addItem(product, quantity);
 
-// Update quantity
 cart.updateQuantity(productId, newQuantity);
 
-// Remove product
 cart.removeItem(productId);
 
-// Clear entire cart
 cart.clearCart();
 
-// Get totals
 const total = cart.getTotal();
+
 const count = cart.getItemCount();
 ```
 
-All changes are persisted to localStorage automatically.
+Changes are automatically persisted to localStorage.
 
-## UI/UX Features
+---
 
-### Dark Theme with Neon Accents
+# Customize Duster
 
-The design uses:
+Duster is intended to be modified.
 
-- **Primary**: Lime green (#d4ff00)
-- **Secondary**: Cyan (#00e5ff)
-- **Accent**: Purple (#9945ff)
-- **Background**: Charcoal (#0a0a0f)
+You can change:
 
-CSS utilities available:
+* Colors
+* Typography
+* Homepage
+* Navigation
+* Product cards
+* Product pages
+* Animations
+* Store layout
+* Category presentation
+* Branding
+* Checkout presentation
+
+The Tip4Serv API integration can remain unchanged while you completely rebuild the visual layer.
+
+This is the main advantage of using Tip4Serv as a **headless e-commerce backend**.
+
+---
+
+# UI / UX
+
+## Default Duster Design
+
+The included Duster design uses a dark gaming-oriented interface with neon accents.
+
+Default palette:
+
+* **Primary:** Lime green `#d4ff00`
+* **Secondary:** Cyan `#00e5ff`
+* **Accent:** Purple `#9945ff`
+* **Background:** Charcoal `#0a0a0f`
+
+Available utilities include:
 
 ```css
-.glow-primary   /* Box shadow glow effect */
-.gradient-primary /* Lime to cyan gradient */
-.grid-pattern   /* Subtle grid background */
+.glow-primary
+.gradient-primary
+.grid-pattern
 ```
 
-### Animations
+Duster is mobile-first and responsive:
 
-Framer Motion is used for entrance animations on product cards and checkouts. Components are marked with `'use client'` to support animations.
+* Mobile: 1 column
+* Tablet: 2 columns
+* Desktop: 3–4 columns
 
-### Responsive Design
+---
 
-Mobile-first approach using Tailwind breakpoints:
-- Mobile: Single column
-- Tablet (md): 2 columns
-- Desktop (lg/xl): 3-4 columns
+# Performance
 
-## Error Handling
+Duster uses:
 
-### API Errors
+1. Next.js automatic code splitting
+2. Next.js image optimization
+3. Server-side API caching
+4. Client-side TanStack Query caching
+5. Lazy loading
+6. Stale-while-revalidate patterns
 
-All Route Handlers:
-1. Catch errors and log them
-2. Return appropriate HTTP status codes
-3. Provide user-friendly error messages in the response
+---
 
-### Validation Errors
+# Security
 
-Zod schemas validate all responses. If the API returns malformed data:
-- Error is caught and logged
-- User sees a generic error message
-- Check browser console for details
+When building your own storefront, follow these principles:
 
-### Network Errors
+1. Never expose `TIP4SERV_API_KEY` to the browser.
+2. Never commit `.env.local`.
+3. Proxy authenticated API requests through your backend.
+4. Validate user input before checkout.
+5. Validate API responses.
+6. Keep dependencies updated.
 
-TanStack Query retries failed requests automatically (configurable in query-provider.tsx).
+Duster provides a reference implementation of this architecture.
 
-## Performance Optimization
+---
 
-1. **Code Splitting**: Next.js App Router automatically splits code per route
-2. **Image Optimization**: Next.js Image component optimizes product images
-3. **Caching**: In-memory server cache reduces API calls
-4. **Lazy Loading**: Product cards use Framer Motion for performance
-5. **Stale-While-Revalidate**: Cache serves immediately, background refetch
+# Troubleshooting
 
-## Security Best Practices
+## "API Key is required"
 
-1. **API Key Protection**: Never imported in client code. Stored only in `.env.local` (git ignored).
-2. **CORS**: Requests proxied through Route Handlers to avoid CORS issues.
-3. **Input Validation**: All form inputs validated with Zod before submission.
-4. **Redirect URLs**: Hardcoded in environment, not user-supplied.
+Check `.env.local`:
 
-## Troubleshooting
-
-### "API Key is required" Error
-
-The API key is not set in `.env.local`. Ensure:
 ```env
 TIP4SERV_API_KEY=eyJ0eXAi...
 ```
 
-### Products Not Showing
+Generate an API key:
 
-Verify your API key is valid (you can generate a new one at https://tip4serv.com/dashboard/api-keys)
+👉 https://tip4serv.com/dashboard/api-keys
 
-### Checkout Form Showing Wrong Fields
+---
 
-The required identifiers are fetched from the API based on product requirements. If fields are missing:
-1. Check the checkout/identifiers endpoint in DevTools
-2. Verify product has server choice or custom fields enabled
+## Products Are Not Showing
 
-### Cart Not Persisting
+Verify:
 
-localStorage may be disabled or storage quota exceeded. Check browser console:
+* Your API key is valid
+* The API key belongs to the correct Tip4Serv store
+* Products are configured in your Tip4Serv dashboard
+
+---
+
+## Checkout Fields Are Incorrect
+
+Required identifiers are dynamically retrieved from Tip4Serv according to the products in the cart.
+
+Check the checkout identifiers request in your browser DevTools and verify the product configuration inside Tip4Serv.
+
+---
+
+## Cart Is Not Persisting
+
+Check whether localStorage is available:
+
 ```javascript
 console.log(localStorage.getItem('duster-theme-cart'));
 ```
 
-## Building for Production
+---
 
-1. Run type checking:
-   ```bash
-   npm run type-check
-   ```
+# Production
 
-2. Build the project:
-   ```bash
-   npm run build
-   ```
+Run type checking:
 
-3. Deploy the `.next` folder to your hosting (Vercel, AWS, etc.)
+```bash
+npm run type-check
+```
 
-## Contributing
+Build:
 
-This is a reference implementation. Fork and customize as needed!
+```bash
+npm run build
+```
 
-## License
+Start:
 
-This project is provided as-is for integration with Tip4Serv.
+```bash
+npm start
+```
 
-## Support
+Duster can be deployed to platforms supporting Next.js applications, including Vercel and other Node.js hosting providers.
 
-- [Tip4Serv API Docs](https://tip4serv.gitbook.io/tip4serv-api)
-- [Next.js Documentation](https://nextjs.org/docs)
-- [Tailwind CSS](https://tailwindcss.com/docs)
+---
 
-## Store Information
+# Build Something Different
 
-Your store ID is automatically fetched from `GET /store/whoami`. To change the store, update the API key in `.env.local`.
+Duster is only one example of what can be built with the Tip4Serv API.
 
-Current store details are displayed in the header and footer, dynamically pulled from the API.
+You could use the same API to build:
+
+* A Minecraft server store
+* A Palworld server store
+* A Rust server store
+* A Discord membership website
+* A digital download marketplace
+* A creator store
+* A VIP membership platform
+* A completely custom gaming marketplace
+
+The frontend technology is also your choice.
+
+While Duster uses Next.js, the Tip4Serv API can be integrated into other frameworks and applications.
+
+👉 **[Read the Tip4Serv API Documentation](https://tip4serv.gitbook.io/tip4serv-api)**
+
+---
+
+# Contributing
+
+Contributions, improvements and new ideas are welcome.
+
+You can:
+
+* Fork the repository
+* Open an issue
+* Submit a pull request
+* Build your own storefront based on Duster
+
+If you build something interesting using the Tip4Serv API, we'd love to see it.
+
+---
+
+# ⭐ Support the Project
+
+If Duster helped you build your custom storefront, consider giving the repository a **GitHub Star**.
+
+It helps other developers discover the project and the Tip4Serv API.
+
+---
+
+# License
+
+This project is provided as an open-source reference implementation for building custom storefronts with Tip4Serv.
+
+See the repository license for details.
+
+---
+
+# Resources
+
+* **Tip4Serv:** https://tip4serv.com
+* **Create a Store:** https://tip4serv.com/register
+* **Tip4Serv API:** https://tip4serv.gitbook.io/tip4serv-api
+* **API Keys:** https://tip4serv.com/dashboard/api-keys
+* **Live Duster Demo:** https://duster-theme.vercel.app/
+* **Next.js Documentation:** https://nextjs.org/docs
+* **Tailwind CSS:** https://tailwindcss.com/docs
+
+---
+
+## About Tip4Serv
+
+**Tip4Serv is a commerce and monetization platform for gaming communities, digital products and online memberships.**
+
+Developers can use the Tip4Serv API to build completely custom storefronts while Tip4Serv provides the underlying products, checkout, payments and delivery infrastructure.
+
+### Build the frontend you want. Let Tip4Serv handle the commerce.
+
+👉 **[Start building with Tip4Serv](https://tip4serv.com/register)**
+👉 **[Explore the API](https://tip4serv.gitbook.io/tip4serv-api)**
