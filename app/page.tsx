@@ -5,6 +5,7 @@ import {
   ShieldCheck,
   ShoppingBag,
   Crosshair,
+  MessageCircle,
 } from 'lucide-react';
 import Link from 'next/link';
 import { ProductsGrid } from '@/components/home/products-grid';
@@ -74,13 +75,16 @@ function HomePage() {
                 <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
               </Link>
 
-              <Link
-                href="/shop"
-                className="inline-flex items-center justify-center gap-3 px-9 py-5 rounded-xl border border-[#d69a45]/40 bg-white/5 text-[#f0c477] font-bold text-lg hover:bg-[#d69a45]/10 hover:border-[#f0c477] transition-all"
-              >
-                <Crosshair className="w-5 h-5" />
-                EXPLORE PRODUCTS
-              </Link>
+              <a
+  href="https://discord.gg/rustyspoons"
+  target="_blank"
+  rel="noopener noreferrer"
+  className="inline-flex items-center justify-center gap-3 px-9 py-5 rounded-xl border border-[#d69a45]/40 bg-white/5 text-[#f0c477] font-bold text-lg hover:bg-[#d69a45]/10 hover:border-[#f0c477] transition-all"
+>
+  <MessageCircle className="w-5 h-5" />
+  JOIN DISCORD
+  <ArrowRight className="w-5 h-5" />
+</a>
 
             </div>
 
