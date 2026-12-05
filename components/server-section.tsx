@@ -71,7 +71,17 @@ export function ServerSection() {
                 <Search className="text-[#f0c477]" />
                 <h4 className="text-xl font-bold text-white">
                   How to Join
-                </h4>
+                </h4>     
+<a
+  href="https://discord.gg/rustyspoons"
+  target="_blank"
+  rel="noopener noreferrer"
+  className="mt-6 flex w-full items-center justify-center gap-3 rounded-xl border border-[#d69a45]/50 bg-[#d69a45] px-6 py-4 font-bold text-[#15110b] transition-all hover:bg-[#f0c477] hover:-translate-y-1 hover:shadow-[0_0_25px_rgba(214,154,69,0.3)]"
+>
+  JOIN THE RUSTYSPOONS DISCORD
+  <span>↗</span>
+</a>
+
               </div>
 
               <ol className="space-y-3 text-[#c8bbaa] list-decimal list-inside">
