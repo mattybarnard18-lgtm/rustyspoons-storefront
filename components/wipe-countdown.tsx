@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { CalendarDays } from "lucide-react";
 
 const ANCHOR = Date.UTC(2026, 11, 17);
 
@@ -85,48 +86,34 @@ export default function WipeCountdown() {
   const minutes = Math.floor((remaining / 60000) % 60);
   const seconds = Math.floor((remaining / 1000) % 60);
 
-  const units = [
-    { label: "DAYS", value: days },
-    { label: "HOURS", value: hours },
-    { label: "MINUTES", value: minutes },
-    { label: "SECONDS", value: seconds },
-  ];
-
   return (
-    <section className="mx-auto max-w-6xl px-6 py-16">
-      <div className="rounded-2xl border border-[#98612e]/50 bg-[#191919] p-8 text-center shadow-[0_0_40px_rgba(214,154,69,0.08)]">
-        <p className="mb-3 text-sm font-bold tracking-[0.3em] text-[#d69a45]">
-          RR1 SERVER WIPE
-        </p>
-
-        <h2 className="mb-3 text-3xl font-black text-white md:text-4xl">
-          THE NEXT WIPE IS COMING
-        </h2>
-
-        <p className="mb-8 text-sm text-[#a69d90]">
-          Thursday 18:00 UK time · Every 14 days
-        </p>
-
-        <div className="mx-auto grid max-w-2xl grid-cols-2 gap-3 md:grid-cols-4">
-          {units.map((unit) => (
-            <div
-              key={unit.label}
-              className="rounded-xl border border-[#35302a] bg-black/40 p-5"
-            >
-              <div className="text-4xl font-black tabular-nums text-[#d69a45] md:text-5xl">
-                {String(unit.value).padStart(2, "0")}
-              </div>
-              <div className="mt-2 text-xs font-bold tracking-widest text-[#a69d90]">
-                {unit.label}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <p className="mt-8 text-sm text-[#a69d90]">
-          Prepare your base. Stock up. Get ready.
-        </p>
+    <div className="rounded-2xl border border-[#d69a45]/30 bg-black/75 backdrop-blur-md p-6 text-center">
+      <div className="flex items-center justify-center gap-2 text-sm font-bold tracking-[0.18em] text-[#d8d0c5] uppercase">
+        <CalendarDays className="w-4 h-4 text-[#f0c477]" />
+        Next Wipe
       </div>
-    </section>
+
+      <div className="mt-3 grid grid-cols-4 gap-2">
+        {[
+          { label: "DAYS", value: days },
+          { label: "HRS", value: hours },
+          { label: "MIN", value: minutes },
+          { label: "SEC", value: seconds },
+        ].map((unit) => (
+          <div key={unit.label}>
+            <div className="text-2xl md:text-3xl font-black tabular-nums text-[#f0c477]">
+              {String(unit.value).padStart(2, "0")}
+            </div>
+            <div className="mt-1 text-[10px] font-bold tracking-widest text-[#a99a88]">
+              {unit.label}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <p className="text-xs text-[#a99a88] mt-3">
+        18:00 UK TIME
+      </p>
+    </div>
   );
 }
