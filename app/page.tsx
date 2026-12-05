@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { ProductsGrid } from '@/components/home/products-grid';
+import { ServerSection } from '@/components/server-section';
 
 function HomePage() {
   return (
@@ -105,7 +106,8 @@ function HomePage() {
           </div>
         </div>
       </section>
-
+      
+<ServerSection />
       {/* STORE PRODUCTS */}
       <section className="relative py-20">
 
