@@ -1,20 +1,75 @@
 
+"use client";
+
+import { useEffect, useState } from "react";
+
 import {
   CalendarDays,
   Gamepad2,
   Search,
-  Shield,
   Users,
   Activity,
   MessageCircle,
   ArrowUpRight,
 } from "lucide-react";
 
+type ServerData = {
+  connected: boolean;
+  status: string;
+  game: string;
+  ip: string | null;
+  port: number | null;
+  maxPlayers: number | null;
+};
+
 export function ServerSection() {
+  const [server, setServer] = useState<ServerData | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+
+    async function fetchServerStatus() {
+      try {
+        const response = await fetch("/api/nitrado/server", {
+          cache: "no-store",
+        });
+
+        if (!response.ok) {
+          throw new Error("Server status unavailable");
+        }
+
+        const data: ServerData = await response.json();
+
+        if (active) {
+          setServer(data);
+        }
+      } catch {
+        if (active) {
+          setServer(null);
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    }
+
+    fetchServerStatus();
+
+    const interval = setInterval(fetchServerStatus, 60000);
+
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, []);
+
+  const isOnline = server?.connected && server.status === "started";
+
   return (
     <section id="servers" className="relative py-20 bg-[#100f0d]">
       <div className="container mx-auto px-4">
-
         <div className="text-center mb-12">
           <p className="text-[#d69a45] uppercase tracking-[0.25em] text-sm font-bold mb-3">
             THE RUSTYSPOONS NETWORK
@@ -28,8 +83,6 @@ export function ServerSection() {
         </div>
 
         <div className="max-w-6xl mx-auto overflow-hidden rounded-2xl border border-[#d69a45]/40 bg-[#191714] shadow-[0_0_50px_rgba(214,154,69,0.08)]">
-
-          {/* Server header */}
           <div className="relative p-8 md:p-12 bg-gradient-to-br from-[#4a321c] via-[#241b13] to-[#15120f]">
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(240,196,119,0.18),transparent_65%)]" />
 
@@ -51,22 +104,32 @@ export function ServerSection() {
             </div>
           </div>
 
-          {/* Dashboard stats */}
           <div className="p-6 md:p-10">
-
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-
               <div className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
                 <Activity className="text-[#d69a45] mb-4" />
                 <p className="text-[#a99a88] text-xs uppercase tracking-wider">
                   Server Status
                 </p>
                 <p className="text-white font-bold text-lg mt-2">
-                  Not connected
+                  {loading
+                    ? "Checking..."
+                    : isOnline
+                      ? "ONLINE"
+                      : "UNAVAILABLE"}
                 </p>
                 <p className="text-[#a99a88] text-xs mt-1">
-                  Live status unavailable
+                  {loading
+                    ? "Contacting Nitrado"
+                    : isOnline
+                      ? "Connected to Nitrado"
+                      : "Unable to verify server"}
                 </p>
+                <span
+                  className={`inline-block w-2 h-2 rounded-full mt-3 ${
+                    isOnline ? "bg-green-500" : "bg-yellow-500"
+                  }`}
+                />
               </div>
 
               <div className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
@@ -78,7 +141,7 @@ export function ServerSection() {
                   Unavailable
                 </p>
                 <p className="text-[#a99a88] text-xs mt-1">
-                  Console data not connected
+                  Live count not verified
                 </p>
               </div>
 
@@ -104,15 +167,12 @@ export function ServerSection() {
                   Every 14 Days
                 </p>
                 <p className="text-[#d69a45] text-xs mt-1">
-                  Thursday • 18:00 UK
+                  3rd & 17th • 18:00 UK
                 </p>
               </div>
-
             </div>
 
-            {/* Join instructions */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-
               <div className="rounded-xl border border-[#d69a45]/25 bg-[#d69a45]/[0.05] p-6">
                 <div className="flex items-center gap-3 mb-5">
                   <Search className="text-[#f0c477]" />
@@ -127,9 +187,14 @@ export function ServerSection() {
                   <li>Search RR1 RustySpoons Remastered.</li>
                   <li>Select the server and join the adventure.</li>
                 </ol>
+
+                {server?.ip && server?.port && (
+                  <p className="mt-5 text-sm text-[#f0c477]">
+                    Server address: {server.ip}:{server.port}
+                  </p>
+                )}
               </div>
 
-              {/* Discord panel */}
               <div className="rounded-xl border border-[#d69a45]/25 bg-gradient-to-br from-[#302113] to-[#17130f] p-6 flex flex-col justify-between">
                 <div>
                   <MessageCircle className="text-[#f0c477] mb-4" size={30} />
@@ -154,9 +219,7 @@ export function ServerSection() {
                   <ArrowUpRight size={18} />
                 </a>
               </div>
-
             </div>
-
           </div>
         </div>
       </div>
