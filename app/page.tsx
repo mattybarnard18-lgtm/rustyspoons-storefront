@@ -115,6 +115,7 @@ function HomePage() {
       </section>
       
 <ServerSection />
+<WipeCountdown />
       {/* STORE PRODUCTS */}
       <section className="relative py-20">
 
