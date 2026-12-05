@@ -27,6 +27,7 @@ export default function ShopPage() {
   const [searchQuery, setSearchQuery] = useState('');
 
   const observerTarget = useRef<HTMLDivElement>(null);
+
   const processedDataRef = useRef<{
     page: number;
     category: number | null;
@@ -67,6 +68,7 @@ export default function ShopPage() {
     return acc;
   }, {} as Record<number, typeof categories.categories>);
 
+  // Reset products when category changes
   useEffect(() => {
     setCurrentPage(1);
     setAllProducts([]);
@@ -79,6 +81,7 @@ export default function ShopPage() {
     };
   }, [selectedCategory]);
 
+  // Category button
   const renderCategoryButton = (category: Category) => {
     const isSelected = selectedCategory === category.id;
 
@@ -122,6 +125,7 @@ export default function ShopPage() {
     );
   };
 
+  // Append products as pages load
   useEffect(() => {
     if (isLoading || productsError || !products?.products) {
       return;
@@ -177,12 +181,14 @@ export default function ShopPage() {
     selectedCategory,
   ]);
 
+  // Load next page
   const handleLoadMore = useCallback(() => {
     if (!isLoading && !productsError && hasMore) {
       setCurrentPage((previous) => previous + 1);
     }
   }, [isLoading, productsError, hasMore]);
 
+  // Infinite scroll
   useEffect(() => {
     if (allProducts.length === 0 || !hasMore || isLoading) {
       return;
@@ -213,9 +219,17 @@ export default function ShopPage() {
     };
   }, [allProducts.length, isLoading, hasMore, handleLoadMore]);
 
+  // Safely determine which categories to display
   const visibleCategories = (() => {
-    if (!categoriesByParent || !selectedCategoryData) {
-      return categoriesByParent?.[0]?.filter((category) => !category.hide) || [];
+    if (!categoriesByParent) {
+      return [];
+    }
+
+    // IMPORTANT: Check for null before using selectedCategory as an object key
+    if (selectedCategory === null || !selectedCategoryData) {
+      return categoriesByParent[0]?.filter(
+        (category) => !category.hide
+      ) || [];
     }
 
     const children = categoriesByParent[selectedCategory];
@@ -232,9 +246,12 @@ export default function ShopPage() {
       );
     }
 
-    return categoriesByParent[0]?.filter((category) => !category.hide) || [];
+    return categoriesByParent[0]?.filter(
+      (category) => !category.hide
+    ) || [];
   })();
 
+  // Search products
   const filteredProducts = allProducts.filter(
     (product) =>
       product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
