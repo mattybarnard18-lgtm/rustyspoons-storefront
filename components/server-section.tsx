@@ -17,8 +17,6 @@ type ServerData = {
   connected: boolean;
   status: string;
   game: string;
-  ip: string | null;
-  port: number | null;
   maxPlayers: number | null;
 };
 
@@ -187,12 +185,6 @@ export function ServerSection() {
                   <li>Search RR1 RustySpoons Remastered.</li>
                   <li>Select the server and join the adventure.</li>
                 </ol>
-
-                {server?.ip && server?.port && (
-                  <p className="mt-5 text-sm text-[#f0c477]">
-                    Server address: {server.ip}:{server.port}
-                  </p>
-                )}
               </div>
 
               <div className="rounded-xl border border-[#d69a45]/25 bg-gradient-to-br from-[#302113] to-[#17130f] p-6 flex flex-col justify-between">
