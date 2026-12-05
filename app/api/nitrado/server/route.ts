@@ -14,15 +14,17 @@ export async function GET() {
     );
   }
 
+  const headers = {
+    Accept: "application/json",
+    Authorization: `Bearer ${token}`,
+  };
+
   try {
     const response = await fetch(
       `https://api.nitrado.net/services/${serviceId}/gameservers`,
       {
         method: "GET",
-        headers: {
-          Accept: "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+        headers,
         cache: "no-store",
       }
     );
@@ -44,11 +46,39 @@ export async function GET() {
       );
     }
 
+    // Fetch the live player list separately.
+    let playersOnline: number | null = null;
+
+    try {
+      const playersResponse = await fetch(
+        `https://api.nitrado.net/services/${serviceId}/gameservers/games/players`,
+        {
+          method: "GET",
+          headers,
+          cache: "no-store",
+        }
+      );
+
+      if (playersResponse.ok) {
+        const playersResult = await playersResponse.json();
+        const players = playersResult?.data?.players;
+
+        if (Array.isArray(players)) {
+          playersOnline = players.filter(
+            (player: { online?: boolean }) => player.online === true
+          ).length;
+        }
+      }
+    } catch {
+      // Keep server status working if player data is unavailable.
+    }
+
     return NextResponse.json({
       connected: true,
       status: server.status ?? "unknown",
       game: server.game_human ?? server.game ?? "Rust",
       maxPlayers: server.slots ?? null,
+      playersOnline,
     });
   } catch {
     return NextResponse.json(
