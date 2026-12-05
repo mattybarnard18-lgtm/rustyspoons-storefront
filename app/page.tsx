@@ -6,7 +6,6 @@ import {
   MessageCircle,
   Users,
   Activity,
-  CalendarDays,
 } from "lucide-react";
 import Link from "next/link";
 import { ProductsGrid } from "@/components/home/products-grid";
@@ -16,10 +15,8 @@ import WipeCountdown from "@/components/wipe-countdown";
 function HomePage() {
   return (
     <main className="min-h-screen bg-[#080808] text-white">
-
       {/* CINEMATIC HERO */}
       <section className="relative min-h-[760px] md:min-h-[850px] flex items-center justify-center overflow-hidden">
-
         <div
           className="absolute inset-0 bg-cover bg-center"
           style={{
@@ -28,15 +25,11 @@ function HomePage() {
         />
 
         <div className="absolute inset-0 bg-black/65" />
-
         <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/15 to-[#080808]" />
-
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,rgba(214,154,69,0.20),transparent_65%)]" />
 
         <div className="relative z-10 container mx-auto px-4 pt-24 pb-16">
-
           <div className="max-w-5xl mx-auto text-center">
-
             <div className="inline-flex items-center gap-2 text-[#f0c477] text-sm font-black tracking-[0.35em] uppercase mb-8">
               <Flame className="w-4 h-4" />
               THE RUSTYSPOONS NETWORK
@@ -46,11 +39,9 @@ function HomePage() {
               <span className="block text-6xl sm:text-7xl md:text-9xl text-[#f0c477] drop-shadow-[0_0_35px_rgba(214,154,69,0.25)]">
                 RR1
               </span>
-
               <span className="block text-5xl sm:text-7xl md:text-8xl text-white mt-3">
                 RUSTYSPOONS
               </span>
-
               <span className="block text-4xl sm:text-6xl md:text-7xl text-[#d69a45] mt-3">
                 REMASTERED
               </span>
@@ -61,7 +52,6 @@ function HomePage() {
             </p>
 
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-
               <Link
                 href="/shop"
                 className="group inline-flex items-center justify-center gap-3 px-10 py-5 rounded-xl bg-gradient-to-r from-[#98612e] via-[#d69a45] to-[#f0c477] text-[#17110a] font-black text-lg shadow-[0_0_35px_rgba(214,154,69,0.25)] hover:shadow-[0_0_45px_rgba(214,154,69,0.45)] hover:-translate-y-1 transition-all"
@@ -81,14 +71,12 @@ function HomePage() {
                 JOIN DISCORD
                 <ArrowRight className="w-5 h-5" />
               </a>
-
             </div>
-
           </div>
 
           {/* HERO STAT CARDS */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-6xl mx-auto mt-24">
-
+            {/* SERVER STATUS */}
             <div className="rounded-2xl border border-green-500/30 bg-black/75 backdrop-blur-md p-6 text-center shadow-[0_0_25px_rgba(34,197,94,0.07)]">
               <div className="flex items-center justify-center gap-2 text-sm font-bold tracking-[0.18em] text-[#d8d0c5] uppercase">
                 <Activity className="w-4 h-4 text-green-400" />
@@ -104,6 +92,7 @@ function HomePage() {
               </p>
             </div>
 
+            {/* PLAYER COUNT */}
             <div className="rounded-2xl border border-[#d69a45]/30 bg-black/75 backdrop-blur-md p-6 text-center">
               <div className="flex items-center justify-center gap-2 text-sm font-bold tracking-[0.18em] text-[#d8d0c5] uppercase">
                 <Users className="w-4 h-4 text-[#f0c477]" />
@@ -119,41 +108,21 @@ function HomePage() {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-[#d69a45]/30 bg-black/75 backdrop-blur-md p-6 text-center">
-              <div className="flex items-center justify-center gap-2 text-sm font-bold tracking-[0.18em] text-[#d8d0c5] uppercase">
-                <CalendarDays className="w-4 h-4 text-[#f0c477]" />
-                Next Wipe
-              </div>
-
-              <div className="mt-3 text-xl md:text-2xl font-black text-[#f0c477]">
-                3RD & 17TH
-              </div>
-
-              <p className="text-xs text-[#a99a88] mt-2">
-                18:00 UK TIME
-              </p>
-            </div>
-
+            {/* LIVE WIPE COUNTDOWN */}
+            <WipeCountdown />
           </div>
-
         </div>
       </section>
-
-      {/* WIPE COUNTDOWN */}
-      <WipeCountdown />
 
       {/* SERVER DASHBOARD */}
       <ServerSection />
 
       {/* STORE */}
       <section className="relative py-24">
-
         <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#d69a45]/[0.025] to-transparent pointer-events-none" />
 
         <div className="container mx-auto px-4 relative z-10">
-
           <div className="text-center mb-12">
-
             <div className="inline-flex items-center gap-2 text-[#d69a45] text-sm font-bold tracking-[0.25em] uppercase mb-4">
               <Flame className="w-4 h-4" />
               The Armory
@@ -166,7 +135,6 @@ function HomePage() {
             <p className="text-[#b5aa9a] text-lg max-w-xl mx-auto">
               Find your next upgrade and get ready for the fight.
             </p>
-
           </div>
 
           <ProductsGrid />
@@ -180,21 +148,16 @@ function HomePage() {
               <ArrowRight className="w-5 h-5" />
             </Link>
           </div>
-
         </div>
       </section>
 
       {/* FINAL COMMUNITY CTA */}
       <section className="py-20 px-4">
-
         <div className="container mx-auto">
-
           <div className="relative overflow-hidden rounded-3xl border border-[#d69a45]/30 bg-gradient-to-br from-[#302113] via-[#191510] to-[#101010] p-10 md:p-16 text-center">
-
             <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(214,154,69,0.13),transparent_70%)] pointer-events-none" />
 
             <div className="relative z-10">
-
               <Flame className="w-12 h-12 text-[#d69a45] mx-auto mb-6" />
 
               <h2 className="text-3xl md:text-5xl font-black text-white mb-5">
@@ -214,12 +177,10 @@ function HomePage() {
                 VISIT THE STORE
                 <ArrowRight className="w-5 h-5" />
               </Link>
-
             </div>
           </div>
         </div>
       </section>
-
     </main>
   );
 }
