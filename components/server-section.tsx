@@ -18,6 +18,7 @@ type ServerData = {
   status: string;
   game: string;
   maxPlayers: number | null;
+  playersOnline: number | null;
 };
 
 export function ServerSection() {
@@ -136,10 +137,18 @@ export function ServerSection() {
                   Players Online
                 </p>
                 <p className="text-white font-bold text-lg mt-2">
-                  Unavailable
+                  {loading
+                    ? "Checking..."
+                    : server?.playersOnline !== null &&
+                        server?.playersOnline !== undefined
+                      ? server.playersOnline
+                      : "—"}
                 </p>
                 <p className="text-[#a99a88] text-xs mt-1">
-                  Live count not verified
+                  {server?.playersOnline !== null &&
+                  server?.playersOnline !== undefined
+                    ? "Live player count"
+                    : "Live count unavailable"}
                 </p>
               </div>
 
