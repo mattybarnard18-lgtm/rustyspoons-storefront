@@ -17,12 +17,18 @@ function HomePage() {
       {/* HERO SECTION */}
       <section className="relative min-h-[620px] md:min-h-[720px] flex items-center overflow-hidden">
 
-        {/* Background atmosphere */}
-        <div className="absolute inset-0 bg-gradient-to-br from-[#24190f] via-[#111111] to-[#090909]" />
+        {/* Cinematic hero background */}
+<div
+  className="absolute inset-0 bg-cover bg-center"
+  style={{ backgroundImage: "url('/hero-background.jpg')" }}
+/>
 
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_40%,rgba(214,154,69,0.18),transparent_65%)]" />
+{/* Dark overlay for readable text */}
+<div className="absolute inset-0 bg-black/65" />
 
-        <div className="absolute inset-0 grid-pattern opacity-20" />
+{/* Amber cinematic lighting */}
+<div className="absolute inset-0 bg-gradient-to-t from-[#101010] via-transparent to-black/30" />
+<div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_40%,rgba(214,154,69,0.18),transparent_65%)]" />
 
         {/* Decorative amber lighting */}
         <div className="absolute top-20 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-[#d69a45]/10 blur-[140px] rounded-full" />
