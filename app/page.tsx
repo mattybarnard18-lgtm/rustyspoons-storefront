@@ -9,6 +9,7 @@ import {
 import Link from 'next/link';
 import { ProductsGrid } from '@/components/home/products-grid';
 import { ServerSection } from '@/components/server-section';
+import WipeCountdown from "@/components/wipe-countdown";
 
 function HomePage() {
   return (
