@@ -29,7 +29,7 @@ export async function GET() {
 
     if (!response.ok) {
       return NextResponse.json(
-        { error: "Nitrado API request failed.", status: response.status },
+        { error: "Nitrado API request failed." },
         { status: 502 }
       );
     }
@@ -48,8 +48,6 @@ export async function GET() {
       connected: true,
       status: server.status ?? "unknown",
       game: server.game_human ?? server.game ?? "Rust",
-      ip: server.ip ?? null,
-      port: server.port ?? null,
       maxPlayers: server.slots ?? null,
     });
   } catch {
@@ -59,4 +57,3 @@ export async function GET() {
     );
   }
 }
-
