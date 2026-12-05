@@ -18,7 +18,6 @@ export async function GET() {
     const response = await fetch(
       `https://api.nitrado.net/services/${serviceId}/gameservers/games/players`,
       {
-        method: "GET",
         headers: {
           Accept: "application/json",
           Authorization: `Bearer ${token}`,
@@ -44,16 +43,18 @@ export async function GET() {
       );
     }
 
-    const onlinePlayers = players.filter(
-      (player: { online?: boolean }) => player.online === true
-    );
+    const onlinePlayers = players.filter((player) => {
+      const value = player.online;
+      return value === true ||
+        value === 1 ||
+        (typeof value === "string" &&
+          ["true", "1", "yes"].includes(value.toLowerCase()));
+    });
 
     return NextResponse.json({
       connected: true,
+      totalRecords: players.length,
       online: onlinePlayers.length,
-      players: onlinePlayers.map(
-        (player: { name?: string }) => player.name ?? "Unknown"
-      ),
     });
   } catch {
     return NextResponse.json(
@@ -62,4 +63,3 @@ export async function GET() {
     );
   }
 }
-
