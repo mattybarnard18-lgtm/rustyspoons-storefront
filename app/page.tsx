@@ -20,7 +20,7 @@ function HomePage() {
         {/* Cinematic hero background */}
 <div
   className="absolute inset-0 bg-cover bg-center"
-  style={{ backgroundImage: "url('/hero-background.jpg')" }}
+  style={{ backgroundImage: "url('/Fiery Rusted RR Crown Emblem.png')" }}
 />
 
 {/* Dark overlay for readable text */}
