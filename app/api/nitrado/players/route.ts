@@ -22,8 +22,16 @@ export async function GET() {
       maxPlayers: state.maxplayers,
     });
   } catch (error) {
-    console.error('Rust server query failed:', error);
+console.error('Rust server query failed:', error);
 
+return NextResponse.json(
+  {
+    success: false,
+    error: error instanceof Error ? error.message : String(error),
+  },
+  { status: 503 }
+);
+  
     return NextResponse.json(
       {
         success: false,
