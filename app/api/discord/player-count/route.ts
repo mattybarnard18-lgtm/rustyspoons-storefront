@@ -8,7 +8,7 @@ export async function GET() {
     const token = process.env.DISCORD_BOT_TOKEN;
 
     if (!token) {
-      throw new Error('Missing DISCORD_BOT_TOKEN environment variable');
+      throw new Error('Missing Discord bot token');
     }
 
     const channelId = '1564717215826321438';
@@ -23,24 +23,22 @@ export async function GET() {
       }
     );
 
-    const channel = await response.json();
-
     if (!response.ok) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: channel.message || 'Discord API request failed',
-          status: response.status,
-        },
-        { status: response.status }
-      );
+      throw new Error(`Discord returned HTTP ${response.status}`);
+    }
+
+    const channel = await response.json();
+    const match = channel.name.match(/🌐\s*(\d+)/u);
+
+    if (!match) {
+      throw new Error('Player count not found in Discord channel name');
     }
 
     return NextResponse.json({
       success: true,
-      channelName: channel.name,
-      channelId: channel.id,
-      channelType: channel.type,
+      players: Number(match[1]),
+      maxPlayers: 100,
+      updatedAt: new Date().toISOString(),
     });
 
   } catch (error) {
