@@ -18,7 +18,7 @@ export async function GET() {
 
     url.searchParams.set(
       'dir',
-'/games/ni12824036_1/ftproot/rustconsole/server/profile/logs/'
+'/games/ni12824036_1/ftproot/rustconsole'
     );
 
     const response = await fetch(url.toString(), {
