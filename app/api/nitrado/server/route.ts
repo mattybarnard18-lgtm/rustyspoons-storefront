@@ -98,7 +98,7 @@ export async function GET() {
       connected: true,
       status: server.status ?? "unknown",
       game: server.game_human ?? server.game ?? "Rust",
-      maxPlayers: server.slots ?? null,
+      maxPlayers: 100,
       playersOnline,
       playerDebug,
     });
