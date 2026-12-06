@@ -23,7 +23,6 @@ export async function GET() {
     const response = await fetch(
       `https://api.nitrado.net/services/${serviceId}/gameservers`,
       {
-        method: "GET",
         headers,
         cache: "no-store",
       }
@@ -46,31 +45,53 @@ export async function GET() {
       );
     }
 
-    // Fetch the live player list separately.
     let playersOnline: number | null = null;
+
+    const playerDebug: Record<string, unknown> = {
+      requestSucceeded: false,
+      httpStatus: null,
+      responseStatus: null,
+      dataKeys: [],
+      playersType: "unavailable",
+      samplePlayerKeys: [],
+    };
 
     try {
       const playersResponse = await fetch(
         `https://api.nitrado.net/services/${serviceId}/gameservers/games/players`,
         {
-          method: "GET",
           headers,
           cache: "no-store",
         }
       );
 
-      if (playersResponse.ok) {
-        const playersResult = await playersResponse.json();
-        const players = playersResult?.data?.players;
+      playerDebug.httpStatus = playersResponse.status;
 
-        if (Array.isArray(players)) {
-          playersOnline = players.filter(
-            (player: { online?: boolean }) => player.online === true
-          ).length;
-        }
+      const playersResult = await playersResponse.json();
+
+      playerDebug.responseStatus = playersResult?.status ?? null;
+      playerDebug.dataKeys = Object.keys(
+        playersResult?.data ?? {}
+      );
+
+      const players = playersResult?.data?.players;
+
+      playerDebug.playersType = Array.isArray(players)
+        ? "array"
+        : typeof players;
+
+      if (Array.isArray(players)) {
+        playerDebug.requestSucceeded = true;
+        playerDebug.samplePlayerKeys = players[0]
+          ? Object.keys(players[0])
+          : [];
+
+        playersOnline = players.filter(
+          (player: { online?: boolean }) => player.online === true
+        ).length;
       }
     } catch {
-      // Keep server status working if player data is unavailable.
+      playerDebug.error = "Could not read player API response";
     }
 
     return NextResponse.json({
@@ -79,6 +100,7 @@ export async function GET() {
       game: server.game_human ?? server.game ?? "Rust",
       maxPlayers: server.slots ?? null,
       playersOnline,
+      playerDebug,
     });
   } catch {
     return NextResponse.json(
