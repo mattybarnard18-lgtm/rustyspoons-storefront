@@ -1,41 +1,123 @@
 
 import { NextResponse } from 'next/server';
-const { GameDig } = require('gamedig');
-
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 export async function GET() {
   try {
-    const state = await GameDig.query({
-      type: 'rust',
-      host: '46.251.234.74',
-      port: 20070,
-      givenPortOnly: true,
-      socketTimeout: 5000,
-      maxRetries: 1,
+    const token = process.env.NITRADO_API_TOKEN;
+    const serviceId = process.env.NITRADO_SERVICE_ID;
+
+    if (!token || !serviceId) {
+      throw new Error('Missing Nitrado environment variables');
+    }
+
+    const filePath = 'rustconsole/server/profile/logs/public.log';
+
+    // Ask Nitrado for the latest section of the server log.
+    const seekUrl = new URL(
+      `https://api.nitrado.net/services/${serviceId}/gameservers/file_server/seek`
+    );
+
+    seekUrl.searchParams.set('file', filePath);
+    seekUrl.searchParams.set('offset', '-65536');
+    seekUrl.searchParams.set('length', '65536');
+    seekUrl.searchParams.set('mode', 'raw');
+
+    const seekResponse = await fetch(seekUrl.toString(), {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      cache: 'no-store',
     });
+
+    if (!seekResponse.ok) {
+      throw new Error(`Nitrado file request failed: ${seekResponse.status}`);
+    }
+
+    const seekResult = await seekResponse.json();
+    const downloadToken = seekResult.data?.token;
+
+    if (!downloadToken?.url || !downloadToken?.token) {
+      throw new Error('Nitrado did not return a log download token');
+    }
+
+    // Download the requested section of the log.
+    const downloadUrl = new URL(downloadToken.url);
+    downloadUrl.searchParams.set('token', downloadToken.token);
+
+    const logResponse = await fetch(downloadUrl.toString(), {
+      cache: 'no-store',
+    });
+
+    if (!logResponse.ok) {
+      throw new Error(`Log download failed: ${logResponse.status}`);
+    }
+
+    const logText = await logResponse.text();
+
+    // Find the most recent playerlist JSON output.
+    const lines = logText.split(/\r?\n/);
+
+    let players: unknown[] | null = null;
+    let latestTimestamp: string | null = null;
+
+    for (let i = lines.length - 1; i >= 0; i--) {
+      const line = lines[i];
+
+      if (!line.includes('LOG: [\\n')) {
+        continue;
+      }
+
+      const logPosition = line.indexOf('LOG: ');
+      const jsonText = line
+        .slice(logPosition + 5)
+        .replace(/\\n/g, '\n');
+
+      try {
+        const parsed = JSON.parse(jsonText);
+
+        if (
+          Array.isArray(parsed) &&
+          parsed.every(
+            (player) =>
+              player &&
+              typeof player === 'object' &&
+              typeof player.DisplayName === 'string'
+          )
+        ) {
+          players = parsed;
+          latestTimestamp = line.slice(0, logPosition).trim();
+          break;
+        }
+      } catch {
+        // Ignore log entries that aren't valid player lists.
+      }
+    }
+
+    if (!players || !latestTimestamp) {
+      throw new Error('No valid player list found in the latest log section');
+    }
 
     return NextResponse.json({
       success: true,
-      players: state.numplayers,
-      maxPlayers: state.maxplayers,
+      players: players.length,
+      maxPlayers: 100,
+      playerNames: players.map((player: any) => player.DisplayName),
+      lastUpdated: latestTimestamp,
     });
-  } catch (error) {
-console.error('Rust server query failed:', error);
 
-return NextResponse.json(
-  {
-    success: false,
-    error: error instanceof Error ? error.message : String(error),
-  },
-  { status: 503 }
-);
-  
+  } catch (error) {
+    console.error('Nitrado player count failed:', error);
+
     return NextResponse.json(
       {
         success: false,
-        error: 'Unable to retrieve live player count',
+        error:
+          error instanceof Error
+            ? error.message
+            : 'Unable to retrieve live player count',
       },
       { status: 503 }
     );
