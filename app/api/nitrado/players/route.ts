@@ -12,14 +12,10 @@ export async function GET() {
       throw new Error('Missing Nitrado environment variables');
     }
 
-    const url = new URL(
-      `https://api.nitrado.net/services/${serviceId}/gameservers/file_server/list`
-    );
+    const url =
+      `https://api.nitrado.net/services/${serviceId}/gameservers/file_server/bookmarks`;
 
-url.searchParams.set('dir', '/games/ni12824036_1/ftproot');
-url.searchParams.set('search', 'public.log');
-
-    const response = await fetch(url.toString(), {
+    const response = await fetch(url, {
       headers: {
         Authorization: `Bearer ${token}`,
       },
