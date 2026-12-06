@@ -12,29 +12,53 @@ export async function GET() {
       throw new Error('Missing Nitrado environment variables');
     }
 
-    const url = new URL(
-      `https://api.nitrado.net/services/${serviceId}/gameservers/file_server/list`
+    const response = await fetch(
+      `https://api.nitrado.net/services/${serviceId}/gameservers/games/players`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/json',
+        },
+        cache: 'no-store',
+      }
     );
-
-    url.searchParams.set(
-      'dir',
-'/games/ni12824036_1/ftproot/rustconsole'
-    );
-
-    const response = await fetch(url.toString(), {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-      cache: 'no-store',
-    });
 
     const result = await response.json();
 
-    return NextResponse.json({
-      status: response.status,
-      result,
-    });
+    if (!response.ok || result.status !== 'success') {
+      return NextResponse.json({
+        success: false,
+        httpStatus: response.status,
+        result,
+      });
+    }
 
+    const players = result.data?.players;
+
+    if (!Array.isArray(players)) {
+      return NextResponse.json({
+        success: false,
+        error: 'Nitrado returned no players array',
+        responseKeys: Object.keys(result.data || {}),
+      });
+    }
+
+    const onlinePlayers = players.filter((player: any) =>
+      player.online === true ||
+      player.online === 1 ||
+      player.online === '1' ||
+      player.online === 'true'
+    );
+
+    return NextResponse.json({
+      success: true,
+      playersReturned: players.length,
+      onlineCount: onlinePlayers.length,
+      sampleFields: players[0] ? Object.keys(players[0]) : [],
+      sampleOnlineValues: players.slice(0, 5).map(
+        (player: any) => player.online ?? null
+      ),
+    });
   } catch (error) {
     return NextResponse.json(
       {
