@@ -79,11 +79,10 @@ function HomePage() {
       <section className="relative flex min-h-[850px] items-center justify-center overflow-hidden bg-[#0b0908] md:min-h-[950px]">
 
         {/* Existing RR1 crown artwork */}
-      <div
-  className="absolute inset-0 scale-105 bg-cover bg-center opacity-45"
+  <div
+  className="absolute inset-0 bg-cover bg-center"
   style={{
-    backgroundImage:
-      "url('/Fiery Rusted RR Crown Emblem.png')",
+    backgroundImage: "url('/rr1-apocalypse-hero.png')",
   }}
 />
 
