@@ -9,6 +9,10 @@ import {
   MessageCircle,
   Users,
   Activity,
+  Shield,
+  Crosshair,
+  Radio,
+  ChevronDown,
 } from "lucide-react";
 import Link from "next/link";
 import { ProductsGrid } from "@/components/home/products-grid";
@@ -44,10 +48,7 @@ function HomePage() {
           count = data.players;
         } else if (data.success && data.channelName) {
           const match = data.channelName.match(/🌐\s*(\d+)/u);
-
-          if (match) {
-            count = Number(match[1]);
-          }
+          if (match) count = Number(match[1]);
         }
 
         if (active && count !== null) {
@@ -69,175 +70,298 @@ function HomePage() {
   }, []);
 
   return (
-    <main className="min-h-screen bg-[#080808] text-white">
-      {/* CINEMATIC HERO */}
-      <section className="relative min-h-[760px] md:min-h-[850px] flex items-center justify-center overflow-hidden">
+    <main className="min-h-screen overflow-hidden bg-[#0b0908] text-[#f2e9df]">
+
+      {/* =====================================
+          APOCALYPSE HERO
+      ===================================== */}
+
+      <section className="relative flex min-h-[850px] items-center justify-center overflow-hidden bg-[#0b0908] md:min-h-[950px]">
+
+        {/* Existing RR1 crown artwork */}
         <div
-          className="absolute inset-0 bg-cover bg-center"
+          className="absolute inset-0 scale-105 bg-cover bg-center opacity-45"
           style={{
-            backgroundImage: "url('/Fiery Rusted RR Crown Emblem.png')",
+            backgroundImage:
+              "url('/Fiery Rusted RR Crown Emblem.png')",
           }}
         />
 
-        <div className="absolute inset-0 bg-black/65" />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/15 to-[#080808]" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,rgba(214,154,69,0.20),transparent_65%)]" />
+        {/* Industrial lighting */}
+        <div className="absolute inset-0 bg-gradient-to-b from-black/75 via-[#180b07]/45 to-[#0b0908]" />
 
-        <div className="relative z-10 container mx-auto px-4 pt-24 pb-16">
-          <div className="max-w-5xl mx-auto text-center">
-            <div className="inline-flex items-center gap-2 text-[#f0c477] text-sm font-black tracking-[0.35em] uppercase mb-8">
-              <Flame className="w-4 h-4" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,rgba(214,74,27,0.24),transparent_65%)]" />
+
+        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(0,0,0,0.55),transparent_25%,transparent_75%,rgba(0,0,0,0.55))]" />
+
+        {/* Industrial grid */}
+        <div className="absolute inset-0 opacity-30 [background-image:linear-gradient(rgba(214,90,36,0.06)_1px,transparent_1px),linear-gradient(90deg,rgba(214,90,36,0.06)_1px,transparent_1px)] [background-size:65px_65px]" />
+
+        {/* Top warning strip */}
+        <div className="absolute left-0 right-0 top-0 z-20 border-b border-[#d65a24]/30 bg-black/60 py-2 backdrop-blur-sm">
+          <div className="container mx-auto flex items-center justify-center gap-3 px-4 text-[10px] font-black uppercase tracking-[0.3em] text-[#e17a42] sm:text-xs">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-[#ff5b24]" />
+            RR1 SURVIVAL NETWORK
+            <span className="hidden text-[#766052] sm:inline">/</span>
+            <span className="hidden text-[#a99a8b] sm:inline">
+              CONSOLE EDITION
+            </span>
+          </div>
+        </div>
+
+        {/* Hero content */}
+        <div className="relative z-10 container mx-auto px-4 pb-14 pt-28">
+
+          <div className="mx-auto max-w-6xl text-center">
+
+            <div className="mb-8 inline-flex items-center gap-3 border border-[#a74727]/50 bg-black/50 px-5 py-3 text-xs font-black uppercase tracking-[0.3em] text-[#f28a3c] shadow-[0_0_30px_rgba(214,90,36,0.12)] backdrop-blur-md">
+              <Flame className="h-4 w-4" />
               THE RUSTYSPOONS NETWORK
             </div>
 
-            <h1 className="font-black tracking-tighter leading-[0.85] mb-8">
-              <span className="block text-6xl sm:text-7xl md:text-9xl text-[#f0c477] drop-shadow-[0_0_35px_rgba(214,154,69,0.25)]">
+            <h1 className="mb-8 font-black uppercase leading-[0.82] tracking-[-0.07em]">
+
+              <span className="block text-7xl text-[#ff9a51] drop-shadow-[0_0_35px_rgba(214,90,36,0.4)] sm:text-8xl md:text-[11rem]">
                 RR1
               </span>
-              <span className="block text-5xl sm:text-7xl md:text-8xl text-white mt-3">
+
+              <span className="mt-5 block text-5xl text-white drop-shadow-[0_5px_25px_rgba(0,0,0,0.9)] sm:text-7xl md:text-8xl">
                 RUSTYSPOONS
               </span>
-              <span className="block text-4xl sm:text-6xl md:text-7xl text-[#d69a45] mt-3">
+
+              <span className="mt-5 block text-4xl text-[#c6532c] drop-shadow-[0_0_25px_rgba(214,74,27,0.35)] sm:text-6xl md:text-7xl">
                 REMASTERED
               </span>
+
             </h1>
 
-            <p className="text-[#c8bbaa] text-base md:text-xl tracking-[0.12em] uppercase mb-10">
+            <div className="mx-auto mb-8 h-[2px] w-40 bg-gradient-to-r from-transparent via-[#e66a32] to-transparent" />
+
+            <p className="mb-12 text-sm font-bold uppercase tracking-[0.28em] text-[#c5b4a4] sm:text-lg">
               SURVIVE. DOMINATE. CONQUER.
             </p>
 
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            {/* Main actions */}
+            <div className="flex flex-col justify-center gap-4 sm:flex-row">
+
               <Link
                 href="/shop"
-                className="group inline-flex items-center justify-center gap-3 px-10 py-5 rounded-xl bg-gradient-to-r from-[#98612e] via-[#d69a45] to-[#f0c477] text-[#17110a] font-black text-lg shadow-[0_0_35px_rgba(214,154,69,0.25)] hover:shadow-[0_0_45px_rgba(214,154,69,0.45)] hover:-translate-y-1 transition-all"
+                className="group inline-flex items-center justify-center gap-3 border border-[#ff9a51] bg-gradient-to-r from-[#963c21] via-[#d65a24] to-[#ef8740] px-9 py-5 text-sm font-black uppercase tracking-wider text-white shadow-[0_0_35px_rgba(214,90,36,0.25)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_0_50px_rgba(214,90,36,0.5)]"
               >
-                <ShoppingBag className="w-5 h-5" />
-                ENTER THE STORE
-                <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                <ShoppingBag className="h-5 w-5" />
+                ENTER THE ARMORY
+                <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
               </Link>
 
               <a
                 href="https://discord.gg/rustyspoons"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-3 px-10 py-5 rounded-xl border border-[#d69a45]/60 bg-black/50 backdrop-blur text-[#f0c477] font-black text-lg hover:bg-[#d69a45]/15 hover:-translate-y-1 transition-all"
+                className="inline-flex items-center justify-center gap-3 border border-[#a74727]/70 bg-black/65 px-9 py-5 text-sm font-black uppercase tracking-wider text-[#f28a3c] backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:border-[#ff9a51] hover:bg-[#a74727]/20"
               >
-                <MessageCircle className="w-5 h-5" />
-                JOIN DISCORD
-                <ArrowRight className="w-5 h-5" />
+                <MessageCircle className="h-5 w-5" />
+                JOIN THE COMMUNITY
+                <ArrowRight className="h-5 w-5" />
               </a>
+
             </div>
+
           </div>
 
-          {/* HERO STAT CARDS */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-6xl mx-auto mt-24">
+          {/* HERO STAT PANELS */}
+          <div className="mx-auto mt-24 grid max-w-6xl grid-cols-1 gap-4 md:grid-cols-3">
+
             {/* SERVER STATUS */}
-            <div className="rounded-2xl border border-green-500/30 bg-black/75 backdrop-blur-md p-6 text-center shadow-[0_0_25px_rgba(34,197,94,0.07)]">
-              <div className="flex items-center justify-center gap-2 text-sm font-bold tracking-[0.18em] text-[#d8d0c5] uppercase">
-                <Activity className="w-4 h-4 text-green-400" />
+            <div className="relative overflow-hidden border border-green-500/25 bg-black/80 p-7 text-center shadow-[0_10px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl">
+
+              <div className="absolute left-0 top-0 h-[3px] w-full bg-gradient-to-r from-transparent via-green-500 to-transparent" />
+
+              <div className="mb-4 flex items-center justify-center gap-2 text-xs font-black uppercase tracking-[0.25em] text-[#c5b4a4]">
+                <Activity className="h-4 w-4 text-green-400" />
                 Server Status
               </div>
 
-              <p className="text-3xl md:text-4xl font-black text-green-400 mt-3">
+              <p className="text-4xl font-black uppercase tracking-tight text-green-400">
                 ONLINE
               </p>
 
-              <p className="text-xs text-[#a99a88] mt-2">
+              <p className="mt-2 text-xs text-[#938477]">
                 Nitrado server connection
               </p>
+
+              <div className="mt-5 flex items-center justify-center gap-2 text-[10px] font-bold uppercase tracking-widest text-green-500/80">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-green-500" />
+                Operational
+              </div>
+
             </div>
 
             {/* PLAYER COUNT */}
-            <div className="rounded-2xl border border-[#d69a45]/30 bg-black/75 backdrop-blur-md p-6 text-center">
-              <div className="flex items-center justify-center gap-2 text-sm font-bold tracking-[0.18em] text-[#d8d0c5] uppercase">
-                <Users className="w-4 h-4 text-[#f0c477]" />
+            <div className="relative overflow-hidden border border-[#d65a24]/35 bg-black/80 p-7 text-center shadow-[0_10px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl">
+
+              <div className="absolute left-0 top-0 h-[3px] w-full bg-gradient-to-r from-transparent via-[#e66a32] to-transparent" />
+
+              <div className="mb-4 flex items-center justify-center gap-2 text-xs font-black uppercase tracking-[0.25em] text-[#c5b4a4]">
+                <Users className="h-4 w-4 text-[#f28a3c]" />
                 Players Online
               </div>
 
-              <p className="text-3xl md:text-4xl font-black text-white mt-3">
+              <p className="text-5xl font-black tracking-tight text-white">
                 {players !== null ? players : "—"}
               </p>
 
-              <p className="text-xs text-[#a99a88] mt-2">
+              <p className="mt-2 text-xs text-[#938477]">
                 {players !== null
-                  ? "Live player count"
+                  ? "Survivors currently online"
                   : "Connecting to live count..."}
               </p>
+
+              <div className="mt-5 flex items-center justify-center gap-2 text-[10px] font-bold uppercase tracking-widest text-[#e17a42]">
+                <Radio className="h-3 w-3" />
+                Live Discord feed
+              </div>
+
             </div>
 
-            {/* LIVE WIPE COUNTDOWN */}
-            <WipeCountdown />
+            {/* WIPE COUNTDOWN */}
+            <div className="relative overflow-hidden border border-[#a74727]/40 bg-black/80 p-5 text-center shadow-[0_10px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl">
+
+              <div className="absolute left-0 top-0 h-[3px] w-full bg-gradient-to-r from-transparent via-[#a74727] to-transparent" />
+
+              <div className="mb-3 flex items-center justify-center gap-2 text-xs font-black uppercase tracking-[0.25em] text-[#c5b4a4]">
+                <Flame className="h-4 w-4 text-[#f28a3c]" />
+                Next Wipe
+              </div>
+
+              <WipeCountdown />
+
+            </div>
+
           </div>
+
+          <div className="mt-10 flex justify-center">
+            <a
+              href="#servers"
+              className="flex flex-col items-center gap-2 text-[10px] font-bold uppercase tracking-[0.3em] text-[#a99a8b] transition-colors hover:text-[#f28a3c]"
+            >
+              Explore the network
+              <ChevronDown className="h-5 w-5 animate-bounce" />
+            </a>
+          </div>
+
         </div>
       </section>
 
-      {/* SERVER DASHBOARD */}
-      <ServerSection />
+      {/* =====================================
+          SERVER DASHBOARD
+      ===================================== */}
 
-      {/* STORE */}
-      <section className="relative py-24">
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#d69a45]/[0.025] to-transparent pointer-events-none" />
+      <div className="relative border-t border-[#493025]/50 bg-[#100d0b]">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(166,71,39,0.09),transparent_65%)]" />
+        <div className="relative">
+          <ServerSection />
+        </div>
+      </div>
 
-        <div className="container mx-auto px-4 relative z-10">
-          <div className="text-center mb-12">
-            <div className="inline-flex items-center gap-2 text-[#d69a45] text-sm font-bold tracking-[0.25em] uppercase mb-4">
-              <Flame className="w-4 h-4" />
-              The Armory
+      {/* =====================================
+          THE ARMORY
+      ===================================== */}
+
+      <section className="relative overflow-hidden bg-[#0b0908] py-24">
+
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_30%,rgba(166,71,39,0.12),transparent_65%)]" />
+
+        <div className="pointer-events-none absolute inset-0 opacity-20 [background-image:linear-gradient(rgba(214,90,36,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(214,90,36,0.05)_1px,transparent_1px)] [background-size:60px_60px]" />
+
+        <div className="relative z-10 container mx-auto px-4">
+
+          <div className="mb-14 text-center">
+
+            <div className="mb-5 inline-flex items-center gap-3 text-xs font-black uppercase tracking-[0.35em] text-[#e17a42]">
+              <Crosshair className="h-4 w-4" />
+              SUPPLY DEPOT / RR1
             </div>
 
-            <h2 className="text-4xl md:text-5xl font-black text-white mb-4">
-              FEATURED <span className="text-[#d69a45]">PRODUCTS</span>
+            <h2 className="text-5xl font-black uppercase tracking-tight text-white sm:text-6xl">
+              THE <span className="text-[#d65a24]">ARMORY</span>
             </h2>
 
-            <p className="text-[#b5aa9a] text-lg max-w-xl mx-auto">
-              Find your next upgrade and get ready for the fight.
+            <p className="mx-auto mt-5 max-w-xl text-sm leading-7 text-[#a99a8b] sm:text-base">
+              Everything you need to survive the wasteland.
+              Stock up, gear up and prepare for the fight.
             </p>
+
+            <div className="mx-auto mt-8 h-[2px] w-28 bg-gradient-to-r from-transparent via-[#d65a24] to-transparent" />
+
           </div>
 
           <ProductsGrid />
 
-          <div className="text-center mt-12">
+          <div className="mt-14 text-center">
+
             <Link
               href="/shop"
-              className="inline-flex items-center gap-3 px-8 py-4 rounded-xl border border-[#d69a45]/50 text-[#f0c477] font-bold hover:bg-[#d69a45] hover:text-[#111111] transition-all"
+              className="group inline-flex items-center gap-3 border border-[#a74727]/70 bg-[#17110e] px-9 py-5 text-sm font-black uppercase tracking-wider text-[#f28a3c] transition-all duration-300 hover:border-[#f28a3c] hover:bg-[#a74727]/20 hover:shadow-[0_0_30px_rgba(214,90,36,0.15)]"
             >
-              VIEW ALL PRODUCTS
-              <ArrowRight className="w-5 h-5" />
+              VIEW FULL ARMORY
+              <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
             </Link>
+
           </div>
+
         </div>
       </section>
 
-      {/* FINAL COMMUNITY CTA */}
-      <section className="py-20 px-4">
-        <div className="container mx-auto">
-          <div className="relative overflow-hidden rounded-3xl border border-[#d69a45]/30 bg-gradient-to-br from-[#302113] via-[#191510] to-[#101010] p-10 md:p-16 text-center">
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(214,154,69,0.13),transparent_70%)] pointer-events-none" />
+      {/* =====================================
+          COMMUNITY / FINAL CTA
+      ===================================== */}
 
-            <div className="relative z-10">
-              <Flame className="w-12 h-12 text-[#d69a45] mx-auto mb-6" />
+      <section className="relative overflow-hidden border-t border-[#493025]/50 bg-[#100b09] px-4 py-24">
 
-              <h2 className="text-3xl md:text-5xl font-black text-white mb-5">
-                YOUR NEXT <span className="text-[#d69a45]">ADVENTURE</span>
-                <br />
-                STARTS HERE.
-              </h2>
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(214,74,27,0.17),transparent_70%)]" />
 
-              <p className="text-[#b5aa9a] text-lg max-w-xl mx-auto mb-9">
-                Gear up. Stand your ground. Become part of RustySpoons Remastered.
-              </p>
+        <div className="relative mx-auto max-w-6xl overflow-hidden border border-[#a74727]/45 bg-gradient-to-br from-[#27140e] via-[#17100d] to-[#0b0908] p-10 text-center shadow-[0_20px_70px_rgba(0,0,0,0.45)] md:p-20">
 
-              <Link
-                href="/shop"
-                className="inline-flex items-center gap-3 px-9 py-5 rounded-xl bg-[#d69a45] text-[#111111] font-black text-lg hover:bg-[#f0c477] hover:-translate-y-1 transition-all"
-              >
-                VISIT THE STORE
-                <ArrowRight className="w-5 h-5" />
-              </Link>
+          <div className="pointer-events-none absolute inset-0 opacity-20 [background-image:linear-gradient(135deg,transparent_48%,rgba(214,90,36,0.12)_49%,transparent_50%)] [background-size:35px_35px]" />
+
+          <div className="relative z-10">
+
+            <div className="mx-auto mb-8 flex h-16 w-16 items-center justify-center border border-[#d65a24]/50 bg-black/40 text-[#f28a3c] shadow-[0_0_30px_rgba(214,90,36,0.2)]">
+              <Shield className="h-8 w-8" />
             </div>
+
+            <p className="mb-5 text-xs font-black uppercase tracking-[0.35em] text-[#e17a42]">
+              NO ONE SURVIVES ALONE
+            </p>
+
+            <h2 className="text-4xl font-black uppercase leading-tight text-white sm:text-5xl md:text-6xl">
+              FIND YOUR
+              <span className="block text-[#d65a24]">
+                TRIBE.
+              </span>
+            </h2>
+
+            <p className="mx-auto mb-10 mt-6 max-w-xl text-sm leading-7 text-[#b5a394] sm:text-base">
+              Join the RustySpoons community for wipe announcements,
+              server updates, events and everything happening across RR1.
+            </p>
+
+            <a
+              href="https://discord.gg/rustyspoons"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-3 border border-[#ff9a51] bg-gradient-to-r from-[#963c21] to-[#d65a24] px-10 py-5 text-sm font-black uppercase tracking-wider text-white shadow-[0_0_35px_rgba(214,90,36,0.2)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_0_50px_rgba(214,90,36,0.4)]"
+            >
+              <MessageCircle className="h-5 w-5" />
+              JOIN RUSTYSPOONS
+              <ArrowRight className="h-5 w-5" />
+            </a>
+
           </div>
+
         </div>
       </section>
+
     </main>
   );
 }
