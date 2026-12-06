@@ -1,4 +1,7 @@
 
+"use client";
+
+import { useEffect, useState } from "react";
 import {
   ArrowRight,
   Flame,
@@ -12,7 +15,59 @@ import { ProductsGrid } from "@/components/home/products-grid";
 import { ServerSection } from "@/components/server-section";
 import WipeCountdown from "@/components/wipe-countdown";
 
+type PlayerData = {
+  success: boolean;
+  players?: number;
+  maxPlayers?: number;
+  channelName?: string;
+};
+
 function HomePage() {
+  const [players, setPlayers] = useState<number | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    async function fetchPlayers() {
+      try {
+        const response = await fetch("/api/discord/player-count", {
+          cache: "no-store",
+        });
+
+        if (!response.ok) throw new Error("Player count unavailable");
+
+        const data: PlayerData = await response.json();
+
+        let count: number | null = null;
+
+        if (data.success && typeof data.players === "number") {
+          count = data.players;
+        } else if (data.success && data.channelName) {
+          const match = data.channelName.match(/🌐\s*(\d+)/u);
+
+          if (match) {
+            count = Number(match[1]);
+          }
+        }
+
+        if (active && count !== null) {
+          setPlayers(count);
+        }
+      } catch (error) {
+        console.error("Failed to retrieve player count:", error);
+      }
+    }
+
+    fetchPlayers();
+
+    const interval = setInterval(fetchPlayers, 60000);
+
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, []);
+
   return (
     <main className="min-h-screen bg-[#080808] text-white">
       {/* CINEMATIC HERO */}
@@ -100,11 +155,13 @@ function HomePage() {
               </div>
 
               <p className="text-3xl md:text-4xl font-black text-white mt-3">
-                —
+                {players !== null ? players : "—"}
               </p>
 
               <p className="text-xs text-[#a99a88] mt-2">
-                Live count unavailable
+                {players !== null
+                  ? "Live player count"
+                  : "Connecting to live count..."}
               </p>
             </div>
 
