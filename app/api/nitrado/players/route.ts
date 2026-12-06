@@ -32,9 +32,9 @@ export async function GET() {
       cache: 'no-store',
     });
 
-    if (!seekResponse.ok) {
-      throw new Error(`Nitrado file request failed: ${seekResponse.status}`);
-    }
+   if (!seekResponse.ok) {
+  throw new Error(`Nitrado file request failed: ${seekResponse.status}`);
+}
 
     const seekResult = await seekResponse.json();
     const downloadToken = seekResult.data?.token;
