@@ -1,90 +1,34 @@
 
-import { NextResponse } from "next/server";
+import { NextResponse } from 'next/server';
+import { GameDig } from 'gamedig';
 
-export const dynamic = "force-dynamic";
+export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const token = process.env.NITRADO_API_TOKEN;
-  const serviceId = process.env.NITRADO_SERVICE_ID;
-
-  if (!token || !serviceId) {
-    return NextResponse.json(
-      { error: "Nitrado environment variables are missing." },
-      { status: 500 }
-    );
-  }
-
-  const headers = {
-    Accept: "application/json",
-    Authorization: `Bearer ${token}`,
-  };
-
   try {
-    const response = await fetch(
-      `https://api.nitrado.net/services/${serviceId}/gameservers`,
-      {
-        method: "GET",
-        headers,
-        cache: "no-store",
-      }
-    );
-
-    if (!response.ok) {
-      return NextResponse.json(
-        { error: "Nitrado API request failed." },
-        { status: 502 }
-      );
-    }
-
-    const result = await response.json();
-    const server = result?.data?.gameserver;
-
-    if (!server) {
-      return NextResponse.json(
-        { error: "Nitrado did not return server details." },
-        { status: 502 }
-      );
-    }
-
-    let playersOnline: number | null = null;
-
-    try {
-      const playersResponse = await fetch(
-        `https://api.nitrado.net/services/${serviceId}/gameservers/games/players`,
-        {
-          method: "GET",
-          headers,
-          cache: "no-store",
-        }
-      );
-
-      if (playersResponse.ok) {
-        const playersResult = await playersResponse.json();
-        const players = playersResult?.data?.players;
-
-        if (Array.isArray(players)) {
-          playersOnline = players.filter(
-            (player: { online?: boolean }) =>
-              player.online === true
-          ).length;
-        }
-      }
-    } catch {
-      // Player information is unavailable.
-      // Keep the main server status working.
-    }
+    const state = await GameDig.query({
+      type: 'rust',
+      host: '46.251.234.74',
+      port: 20070,
+      givenPortOnly: true,
+      socketTimeout: 5000,
+      maxRetries: 1,
+    });
 
     return NextResponse.json({
-      connected: true,
-      status: server.status ?? "unknown",
-      game: server.game_human ?? server.game ?? "Rust",
-      maxPlayers: 100,
-      playersOnline,
+      success: true,
+      players: state.numplayers,
+      maxPlayers: state.maxplayers,
     });
-  } catch {
+  } catch (error) {
+    console.error('Rust server query failed:', error);
+
     return NextResponse.json(
-      { error: "Unable to contact Nitrado." },
-      { status: 502 }
+      {
+        success: false,
+        error: 'Unable to retrieve live player count',
+      },
+      { status: 503 }
     );
   }
 }
