@@ -16,7 +16,8 @@ export async function GET() {
       `https://api.nitrado.net/services/${serviceId}/gameservers/file_server/list`
     );
 
-    url.searchParams.set('search', 'public.log');
+url.searchParams.set('dir', '/games/ni12824036_1/ftproot');
+url.searchParams.set('search', 'public.log');
 
     const response = await fetch(url.toString(), {
       headers: {
