@@ -12,53 +12,70 @@ export async function GET() {
       throw new Error('Missing Nitrado environment variables');
     }
 
-    const response = await fetch(
-      `https://api.nitrado.net/services/${serviceId}/gameservers/games/players`,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: 'application/json',
-        },
-        cache: 'no-store',
-      }
+    const filePath =
+      '/games/ni12824036_1/ftproot/rustconsole/server/profile/logs/public.log';
+
+    // Step 1: Ask Nitrado for a temporary download token
+    const seekUrl = new URL(
+      `https://api.nitrado.net/services/${serviceId}/gameservers/file_server/seek`
     );
 
-    const result = await response.json();
+    seekUrl.searchParams.set('file', filePath);
+    seekUrl.searchParams.set('offset', '-20000');
+    seekUrl.searchParams.set('length', '20000');
+    seekUrl.searchParams.set('mode', 'raw');
 
-    if (!response.ok || result.status !== 'success') {
+    const seekResponse = await fetch(seekUrl, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/json',
+      },
+      cache: 'no-store',
+    });
+
+    const seekResult = await seekResponse.json();
+
+    if (!seekResponse.ok || seekResult.status !== 'success') {
       return NextResponse.json({
         success: false,
-        httpStatus: response.status,
-        result,
+        step: 'request-download-token',
+        httpStatus: seekResponse.status,
+        result: seekResult,
       });
     }
 
-    const players = result.data?.players;
+    const downloadToken = seekResult.data?.token;
 
-    if (!Array.isArray(players)) {
+    if (!downloadToken?.url || !downloadToken?.token) {
       return NextResponse.json({
         success: false,
-        error: 'Nitrado returned no players array',
-        responseKeys: Object.keys(result.data || {}),
+        step: 'read-download-token',
+        result: seekResult,
       });
     }
 
-    const onlinePlayers = players.filter((player: any) =>
-      player.online === true ||
-      player.online === 1 ||
-      player.online === '1' ||
-      player.online === 'true'
-    );
+    // Step 2: Download the actual log contents
+    const downloadUrl = new URL(downloadToken.url);
+    downloadUrl.searchParams.set('token', downloadToken.token);
+
+    const fileResponse = await fetch(downloadUrl, {
+      cache: 'no-store',
+    });
+
+    if (!fileResponse.ok) {
+      throw new Error(
+        `Log download failed: HTTP ${fileResponse.status}`
+      );
+    }
+
+    const logText = await fileResponse.text();
 
     return NextResponse.json({
       success: true,
-      playersReturned: players.length,
-      onlineCount: onlinePlayers.length,
-      sampleFields: players[0] ? Object.keys(players[0]) : [],
-      sampleOnlineValues: players.slice(0, 5).map(
-        (player: any) => player.online ?? null
-      ),
+      characters: logText.length,
+      logTail: logText.slice(-5000),
     });
+
   } catch (error) {
     return NextResponse.json(
       {
