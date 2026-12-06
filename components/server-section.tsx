@@ -9,7 +9,6 @@ type ServerData = {
   status: string;
   game: string;
   maxPlayers: number | null;
-  playersOnline: number | null;
 };
 
 type PlayerData = {
@@ -46,9 +45,11 @@ export function ServerSection() {
 
     async function fetchPlayers() {
       try {
-        const response = await fetch("/api/nitrado/players", {
+        const response = await fetch("/api/discord/player-count", {
           cache: "no-store",
         });
+
+        if (!response.ok) throw new Error("Player count unavailable");
 
         const data: PlayerData = await response.json();
 
@@ -79,10 +80,7 @@ export function ServerSection() {
       ? players.players
       : null;
 
-  const maxPlayers =
-    players?.success && typeof players.maxPlayers === "number"
-      ? players.maxPlayers
-      : server?.maxPlayers ?? 100;
+  const maxPlayers = players?.maxPlayers ?? server?.maxPlayers ?? 100;
 
   return (
     <section id="servers" className="bg-[#100f0d] py-16">
