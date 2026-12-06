@@ -351,19 +351,7 @@ export default function ShopPage() {
 
         {/* Product results */}
         <section>
-          <div className="mb-5 flex items-center justify-between">
-            <div>
-              <h2 className="text-xl font-bold text-white md:text-2xl">
-                {selectedCategoryData?.name || 'All Products'}
-              </h2>
-
-              <p className="mt-1 text-xs text-gray-500">
-                {searchQuery
-                  ? 'Search results'
-                  : 'Explore the available RR1 store products'}
-              </p>
-            </div>
-
+          <div className="mb-5 flex items-center justify-end">
             {!isLoading && !productsError && (
               <span className="rounded-full border border-white/10 bg-[#191919] px-3 py-1.5 text-xs text-gray-400">
                 {filteredProducts.length} products
