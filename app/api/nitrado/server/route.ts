@@ -23,6 +23,7 @@ export async function GET() {
     const response = await fetch(
       `https://api.nitrado.net/services/${serviceId}/gameservers`,
       {
+        method: "GET",
         headers,
         cache: "no-store",
       }
@@ -47,51 +48,30 @@ export async function GET() {
 
     let playersOnline: number | null = null;
 
-    const playerDebug: Record<string, unknown> = {
-      requestSucceeded: false,
-      httpStatus: null,
-      responseStatus: null,
-      dataKeys: [],
-      playersType: "unavailable",
-      samplePlayerKeys: [],
-    };
-
     try {
       const playersResponse = await fetch(
         `https://api.nitrado.net/services/${serviceId}/gameservers/games/players`,
         {
+          method: "GET",
           headers,
           cache: "no-store",
         }
       );
 
-      playerDebug.httpStatus = playersResponse.status;
+      if (playersResponse.ok) {
+        const playersResult = await playersResponse.json();
+        const players = playersResult?.data?.players;
 
-      const playersResult = await playersResponse.json();
-
-      playerDebug.responseStatus = playersResult?.status ?? null;
-      playerDebug.dataKeys = Object.keys(
-        playersResult?.data ?? {}
-      );
-
-      const players = playersResult?.data?.players;
-
-      playerDebug.playersType = Array.isArray(players)
-        ? "array"
-        : typeof players;
-
-      if (Array.isArray(players)) {
-        playerDebug.requestSucceeded = true;
-        playerDebug.samplePlayerKeys = players[0]
-          ? Object.keys(players[0])
-          : [];
-
-        playersOnline = players.filter(
-          (player: { online?: boolean }) => player.online === true
-        ).length;
+        if (Array.isArray(players)) {
+          playersOnline = players.filter(
+            (player: { online?: boolean }) =>
+              player.online === true
+          ).length;
+        }
       }
     } catch {
-      playerDebug.error = "Could not read player API response";
+      // Player information is unavailable.
+      // Keep the main server status working.
     }
 
     return NextResponse.json({
@@ -100,7 +80,6 @@ export async function GET() {
       game: server.game_human ?? server.game ?? "Rust",
       maxPlayers: 100,
       playersOnline,
-      playerDebug,
     });
   } catch {
     return NextResponse.json(
