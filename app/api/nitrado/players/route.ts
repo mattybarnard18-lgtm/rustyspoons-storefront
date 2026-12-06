@@ -32,8 +32,20 @@ export async function GET() {
       cache: 'no-store',
     });
 
-   if (!seekResponse.ok) {
-  throw new Error(`Nitrado file request failed: ${seekResponse.status}`);
+  if (!seekResponse.ok) {
+  const errorDetails = await seekResponse.text();
+
+  console.error('Nitrado seek error:', seekResponse.status, errorDetails);
+
+  return NextResponse.json(
+    {
+      success: false,
+      error: 'Nitrado file request failed',
+      status: seekResponse.status,
+      details: errorDetails.slice(0, 1000),
+    },
+    { status: 502 }
+  );
 }
 
     const seekResult = await seekResponse.json();
