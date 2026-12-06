@@ -16,8 +16,8 @@ const url = new URL(
   `https://api.nitrado.net/services/${serviceId}/gameservers/file_server/list`
 );
 
-url.searchParams.set('dir', '/games/ni12824036_1');
-
+url.searchParams.set('dir', '/games/ni12824036_1/ftproot');
+    
     const response = await fetch(url, {
       headers: {
         Authorization: `Bearer ${token}`,
