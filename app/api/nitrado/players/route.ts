@@ -1,6 +1,7 @@
 
 import { NextResponse } from 'next/server';
-import { GameDig } from 'gamedig';
+const { GameDig } = require('gamedig');
+
 
 export const dynamic = 'force-dynamic';
 
