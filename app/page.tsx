@@ -79,13 +79,13 @@ function HomePage() {
       <section className="relative flex min-h-[850px] items-center justify-center overflow-hidden bg-[#0b0908] md:min-h-[950px]">
 
         {/* Existing RR1 crown artwork */}
-        <div
-          className="absolute inset-0 scale-105 bg-cover bg-center opacity-45"
-          style={{
-            backgroundImage:
-              "url('/Fiery Rusted RR Crown Emblem.png')",
-          }}
-        />
+      <div
+  className="absolute inset-0 scale-105 bg-cover bg-center opacity-45"
+  style={{
+    backgroundImage:
+      "url('/Fiery Rusted RR Crown Emblem.png')",
+  }}
+/>
 
         {/* Industrial lighting */}
         <div className="absolute inset-0 bg-gradient-to-b from-black/75 via-[#180b07]/45 to-[#0b0908]" />
