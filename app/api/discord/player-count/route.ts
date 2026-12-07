@@ -29,19 +29,32 @@ export async function GET() {
 
     const channel = await response.json();
 
-const match = channel.name.match(/🌐\s*(\d+)/u);
-    
+    if (typeof channel.name !== 'string') {
+      throw new Error('Discord channel name is missing');
+    }
+
+    // Match the number immediately after the 🌐 symbol.
+    const match = channel.name.match(/🌐\s*(\d+)/u);
+
     if (!match) {
+      console.error('Could not parse Discord channel name:', channel.name);
       throw new Error('Player count not found in Discord channel name');
     }
 
-    return NextResponse.json({
-      success: true,
-      players: Number(match[1]),
-      maxPlayers: 100,
-      updatedAt: new Date().toISOString(),
-    });
-
+    return NextResponse.json(
+      {
+        success: true,
+        players: Number(match[1]),
+        maxPlayers: 100,
+        channelName: channel.name,
+        updatedAt: new Date().toISOString(),
+      },
+      {
+        headers: {
+          'Cache-Control': 'no-store, max-age=0',
+        },
+      }
+    );
   } catch (error) {
     console.error('Discord player count error:', error);
 
