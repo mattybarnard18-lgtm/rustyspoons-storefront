@@ -343,7 +343,7 @@ body::after {
   width: 155px;
   height: auto;
   aspect-ratio: 383 / 140;
-  background-image: url("/santa-sleigh.png");
+  background-image: url("/Santa%E2%80%99s%20Flying%20Sleigh%20Animation.gif");
   background-size: contain;
   background-repeat: no-repeat;
   pointer-events: none;
