@@ -18,7 +18,6 @@ type LeaderboardRow = {
 };
 
 export async function GET() {
-  // Keep the competition closed unless explicitly enabled.
   if (process.env.CHRISTMAS_SHOWDOWN_ENABLED !== "true") {
     return NextResponse.json(
       {
@@ -36,7 +35,9 @@ export async function GET() {
         customers: [],
       },
       {
-        headers: { "Cache-Control": "no-store, max-age=0" },
+        headers: {
+          "Cache-Control": "no-store, max-age=0",
+        },
       }
     );
   }
@@ -71,7 +72,7 @@ export async function GET() {
       [CAMPAIGN_START, CAMPAIGN_END_EXCLUSIVE]
     );
 
-      const customers = result.rows.map((row: LeaderboardRow) => ({
+    const customers = result.rows.map((row: LeaderboardRow) => ({
       username: row.username,
       totalRevenue: Number(row.total_revenue),
       payments: Number(row.payments),
@@ -93,7 +94,9 @@ export async function GET() {
         customers,
       },
       {
-        headers: { "Cache-Control": "no-store, max-age=0" },
+        headers: {
+          "Cache-Control": "no-store, max-age=0",
+        },
       }
     );
   } catch (error) {
@@ -107,7 +110,12 @@ export async function GET() {
         enabled: true,
         error: "Unable to load Christmas Showdown leaderboard",
       },
-      { status: 500 }
+      {
+        status: 500,
+        headers: {
+          "Cache-Control": "no-store, max-age=0",
+        },
+      }
     );
   } finally {
     client.release();
