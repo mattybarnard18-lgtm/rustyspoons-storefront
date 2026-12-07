@@ -72,6 +72,11 @@ function HomePage() {
   return (
     <main className="min-h-screen overflow-hidden bg-[#0b0908] text-[#f2e9df]">
 
+        <div
+      className="santa-flyby"
+      aria-hidden="true"
+    />
+      
       {/* =====================================
           APOCALYPSE HERO
       ===================================== */}
