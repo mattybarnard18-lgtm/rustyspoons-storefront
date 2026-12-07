@@ -35,16 +35,40 @@ function validSignature(
   signature: string,
   secretBase64: string
 ): boolean {
-  if (!/^\d+$/.test(timestamp)) return false;
-  if (!/^[a-f0-9]{64}$/i.test(signature)) return false;
+  if (!/^\d+$/.test(timestamp)) {
+    console.warn("Tip4Serv: missing or malformed timestamp");
+    return false;
+  }
+
+  if (!/^[a-f0-9]{64}$/i.test(signature)) {
+    console.warn("Tip4Serv: missing or malformed signature");
+    return false;
+  }
 
   const seconds = Number(timestamp);
 
-  if (!Number.isSafeInteger(seconds)) return false;
-  if (Math.abs(Date.now() / 1000 - seconds) > 300) return false;
+  if (!Number.isSafeInteger(seconds)) {
+    console.warn("Tip4Serv: invalid timestamp number");
+    return false;
+  }
+
+  const ageSeconds = Math.abs(
+    Math.floor(Date.now() / 1000) - seconds
+  );
+
+  if (ageSeconds > 300) {
+    console.warn("Tip4Serv: timestamp outside five-minute window", {
+      ageSeconds,
+    });
+    return false;
+  }
 
   const secret = Buffer.from(secretBase64, "base64");
-  if (secret.length === 0) return false;
+
+  if (secret.length === 0) {
+    console.error("Tip4Serv: secret decodes to empty value");
+    return false;
+  }
 
   const expected = createHmac("sha256", secret)
     .update(`${timestamp}.${body}`)
@@ -52,10 +76,25 @@ function validSignature(
 
   const received = Buffer.from(signature, "hex");
 
-  return (
-    received.length === expected.length &&
-    timingSafeEqual(received, expected)
-  );
+  if (received.length !== expected.length) {
+    console.warn("Tip4Serv: signature length mismatch", {
+      expectedBytes: expected.length,
+      receivedBytes: received.length,
+    });
+    return false;
+  }
+
+  const matches = timingSafeEqual(received, expected);
+
+  if (!matches) {
+    console.warn("Tip4Serv: signature mismatch", {
+      ageSeconds,
+      secretDecodedBytes: secret.length,
+      bodyBytes: Buffer.byteLength(body),
+    });
+  }
+
+  return matches;
 }
 
 function makeCustomerKey(
@@ -95,8 +134,12 @@ export async function POST(request: NextRequest) {
   }
 
   const body = await request.text();
-  const timestamp = request.headers.get("X-Pay-Timestamp") || "";
-  const signature = request.headers.get("X-Pay-Signature") || "";
+
+  const timestamp =
+    request.headers.get("X-Pay-Timestamp") || "";
+
+  const signature =
+    request.headers.get("X-Pay-Signature") || "";
 
   if (!validSignature(body, timestamp, signature, secret)) {
     return NextResponse.json(
@@ -133,6 +176,7 @@ export async function POST(request: NextRequest) {
   }
 
   const isPayment = eventType === "payment.success";
+
   const isRefund =
     eventType === "payment.refund" ||
     eventType === "payment.refunded";
@@ -154,6 +198,7 @@ export async function POST(request: NextRequest) {
   }
 
   const mode = payload.mode === "live" ? "live" : "test";
+
   const db = getDatabase();
   const client = await db.pool.connect();
 
@@ -197,6 +242,7 @@ export async function POST(request: NextRequest) {
       }
 
       const amount = Number(data.amount?.total_paid);
+
       const currency = String(
         data.amount?.currency || ""
       ).toUpperCase();
