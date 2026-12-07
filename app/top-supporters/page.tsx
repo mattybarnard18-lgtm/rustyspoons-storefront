@@ -130,29 +130,26 @@ const [period, setPeriod] = useState<'daily' | 'month' | 'all'>('daily');
           </p>
         </section>
 
-        <div className="mb-10 flex justify-center gap-3">
-          <button
-            onClick={() => setPeriod('all')}
-            className={`rounded-lg border px-6 py-3 text-sm font-bold transition ${
-              period === 'all'
-                ? 'border-orange-500 bg-orange-600 text-white'
-                : 'border-stone-700 bg-stone-900 text-stone-400 hover:border-orange-500'
-            }`}
-          >
-            ALL TIME
-          </button>
-
-          <button
-            onClick={() => setPeriod('month')}
-            className={`rounded-lg border px-6 py-3 text-sm font-bold transition ${
-              period === 'month'
-                ? 'border-orange-500 bg-orange-600 text-white'
-                : 'border-stone-700 bg-stone-900 text-stone-400 hover:border-orange-500'
-            }`}
-          >
-            THIS MONTH
-          </button>
-        </div>
+        <div className="mb-10 flex justify-center gap-3 flex-wrap">
+  {[
+    { value: 'daily', label: 'DAILY' },
+    { value: 'month', label: 'THIS MONTH' },
+    { value: 'all', label: 'ALL TIME' },
+  ].map((option) => (
+    <button
+      key={option.value}
+      onClick={() => setPeriod(option.value as 'daily' | 'month' | 'all')}
+      className={`rounded-lg border px-6 py-3 text-sm font-bold transition ${
+        period === option.value
+          ? 'border-orange-500 bg-orange-600 text-white'
+          : 'border-stone-700 bg-stone-900 text-stone-400 hover:border-orange-500'
+      }`}
+    >
+      {option.label}
+    </button>
+  ))}
+</div>
+        
 
         {loading && (
           <div className="py-20 text-center text-orange-400">
