@@ -18,7 +18,7 @@ type LeaderboardData = {
 };
 
 export default function TopSupportersPage() {
-  const [period, setPeriod] = useState<'all' | 'month'>('all');
+const [period, setPeriod] = useState<'daily' | 'month' | 'all'>('daily');
   const [data, setData] = useState<LeaderboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
