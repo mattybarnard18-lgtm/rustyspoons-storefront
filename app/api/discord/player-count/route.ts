@@ -11,8 +11,8 @@ export async function GET() {
       throw new Error('Missing Discord bot token');
     }
 
-    const channelId = '1564717215826321438';
-
+const channelId = '1579502171333071031';
+    
     const response = await fetch(
       `https://discord.com/api/v10/channels/${channelId}`,
       {
