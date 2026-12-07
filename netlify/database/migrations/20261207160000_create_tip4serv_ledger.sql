@@ -1,124 +1,37 @@
 
-import { NextResponse } from "next/server";
-import { getDatabase } from "@netlify/database";
+CREATE TABLE IF NOT EXISTS public.tip4serv_events (
+    request_id TEXT PRIMARY KEY,
+    event_type TEXT NOT NULL,
+    payment_id TEXT,
+    processing_status TEXT NOT NULL DEFAULT 'pending'
+        CHECK (processing_status IN ('pending', 'processed', 'failed')),
+    received_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    processed_at TIMESTAMPTZ,
+    error_message TEXT
+);
 
-export const dynamic = "force-dynamic";
-export const runtime = "nodejs";
+CREATE TABLE IF NOT EXISTS public.tip4serv_payments (
+    payment_id TEXT PRIMARY KEY,
+    customer_key TEXT NOT NULL,
+    display_name TEXT,
+    amount NUMERIC(12, 2) NOT NULL CHECK (amount >= 0),
+    currency CHAR(3) NOT NULL,
+    payment_status TEXT NOT NULL
+        CHECK (payment_status IN ('paid', 'refunded')),
+    paid_at TIMESTAMPTZ NOT NULL,
+    refunded_at TIMESTAMPTZ,
+    mode TEXT NOT NULL DEFAULT 'live',
+    campaign_eligible BOOLEAN NOT NULL DEFAULT FALSE,
+    display_opt_in BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 
-type LeaderboardPeriod = "daily" | "month" | "all";
+CREATE INDEX IF NOT EXISTS idx_tip4serv_customer
+ON public.tip4serv_payments (customer_key);
 
-export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
+CREATE INDEX IF NOT EXISTS idx_tip4serv_paid_at
+ON public.tip4serv_payments (paid_at);
 
-  const period = (searchParams.get("period") || "all") as LeaderboardPeriod;
-
-  if (!["daily", "month", "all"].includes(period)) {
-    return NextResponse.json(
-      { error: "Invalid leaderboard period" },
-      { status: 400 }
-    );
-  }
-
-  // Build the period condition using UK local time.
-  // PostgreSQL converts the London midnight to the correct UTC instant,
-  // including British Summer Time changes.
-
-  let periodCondition = "";
-
-  if (period === "daily") {
-    periodCondition = `
-      AND paid_at >= (
-        date_trunc(
-          'day',
-          NOW() AT TIME ZONE 'Europe/London'
-        ) AT TIME ZONE 'Europe/London'
-      )
-    `;
-  }
-
-  if (period === "month") {
-    periodCondition = `
-      AND paid_at >= (
-        date_trunc(
-          'month',
-          NOW() AT TIME ZONE 'Europe/London'
-        ) AT TIME ZONE 'Europe/London'
-      )
-    `;
-  }
-
-  try {
-    const db = getDatabase();
-    const client = await db.pool.connect();
-
-    try {
-      const result = await client.query(
-        `
-        SELECT
-          customer_key,
-          MAX(NULLIF(BTRIM(display_name), '')) AS username,
-          SUM(amount)::numeric(12, 2) AS total_revenue,
-          COUNT(*)::integer AS payments
-
-        FROM public.tip4serv_payments
-
-        WHERE
-          payment_status = 'paid'
-          AND mode = 'live'
-          AND currency = 'GBP'
-          AND campaign_eligible = TRUE
-          AND display_opt_in = TRUE
-          AND display_name IS NOT NULL
-          AND BTRIM(display_name) <> ''
-          AND paid_at <= NOW()
-          ${periodCondition}
-
-        GROUP BY customer_key
-
-        ORDER BY
-          SUM(amount) DESC,
-          COUNT(*) DESC,
-          MAX(BTRIM(display_name)) ASC
-
-        LIMIT 50
-        `
-      );
-
-      const customers = result.rows.map((row: {
-        username: string;
-        total_revenue: string | number;
-        payments: string | number;
-      }) => ({
-        username: row.username,
-        totalRevenue: Number(row.total_revenue),
-        payments: Number(row.payments),
-        avatar: null,
-      }));
-
-      return NextResponse.json(
-        {
-          customers,
-          currency: "GBP",
-          period,
-        },
-        {
-          headers: {
-            "Cache-Control": "no-store, max-age=0",
-          },
-        }
-      );
-    } finally {
-      client.release();
-    }
-  } catch (error) {
-    console.error(
-      "Leaderboard database request failed:",
-      error instanceof Error ? error.message : "Unknown error"
-    );
-
-    return NextResponse.json(
-      { error: "Unable to load leaderboard" },
-      { status: 500 }
-    );
-  }
-}
+CREATE INDEX IF NOT EXISTS idx_tip4serv_status
+ON public.tip4serv_payments (payment_status);
