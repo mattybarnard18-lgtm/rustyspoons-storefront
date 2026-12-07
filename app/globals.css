@@ -348,7 +348,7 @@ body::after {
   background-repeat: no-repeat;
   pointer-events: none;
   z-index: 50;
-  animation: santa-cross-screen 28s linear infinite;
+  animation: santa-cross-screen 8s linear infinite;
 }
 
 @keyframes santa-cross-screen {
