@@ -11,8 +11,8 @@ export async function GET() {
       throw new Error('Missing Discord bot token');
     }
 
-const channelId = '1564717215826321438';
-    
+    const channelId = '1579502171333071031';
+
     const response = await fetch(
       `https://discord.com/api/v10/channels/${channelId}`,
       {
@@ -28,7 +28,8 @@ const channelId = '1564717215826321438';
     }
 
     const channel = await response.json();
-    const match = channel.name.match(/🌐\s*(\d+)/u);
+
+    const match = channel.name?.match(/🌐\s*(\d+)/u);
 
     if (!match) {
       throw new Error('Player count not found in Discord channel name');
@@ -42,6 +43,8 @@ const channelId = '1564717215826321438';
     });
 
   } catch (error) {
+    console.error('Discord player count error:', error);
+
     return NextResponse.json(
       {
         success: false,
