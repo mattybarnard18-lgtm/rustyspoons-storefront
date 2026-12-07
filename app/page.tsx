@@ -257,6 +257,44 @@ function HomePage() {
       </section>
 
       {/* =====================================
+          CHRISTMAS SHOWDOWN HOMEPAGE BANNER
+      ===================================== */}
+      <section className="relative border-y border-orange-500/30 bg-[#160e0a] px-4 py-5 sm:py-6">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_50%,rgba(214,90,36,0.16),transparent_70%)]" />
+        <div className="relative mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 rounded-xl border border-orange-500/25 bg-black/55 p-4 shadow-[0_0_35px_rgba(214,90,36,0.10)] backdrop-blur-sm sm:flex-row sm:px-6">
+          <div className="flex items-center gap-4">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-orange-400/40 bg-orange-950/50 text-2xl">
+              🎄
+            </div>
+            <div>
+              <p className="text-[10px] font-black uppercase tracking-[0.25em] text-orange-300">
+                RR1 Christmas Event
+              </p>
+              <h2 className="mt-1 text-lg font-black uppercase tracking-tight text-white sm:text-xl">
+                Christmas Showdown <span className="text-orange-400">· £500 Cash Prize</span>
+              </h2>
+              <p className="mt-1 text-xs text-[#b5a394]">
+                Planned campaign dates: 7–31 December 2026
+              </p>
+            </div>
+          </div>
+
+          <div className="flex w-full flex-col items-center gap-2 sm:w-auto sm:flex-row">
+            <span className="inline-flex items-center rounded-full border border-amber-400/30 bg-amber-950/40 px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-amber-300">
+              Launch pending review
+            </span>
+            <Link
+              href="/christmas-showdown"
+              className="group inline-flex w-full items-center justify-center gap-2 border border-orange-400/70 bg-gradient-to-r from-[#963c21] to-[#d65a24] px-5 py-3 text-xs font-black uppercase tracking-wider text-white transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_0_25px_rgba(214,90,36,0.35)] sm:w-auto"
+            >
+              View event
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* =====================================
           SERVER DASHBOARD
       ===================================== */}
 
