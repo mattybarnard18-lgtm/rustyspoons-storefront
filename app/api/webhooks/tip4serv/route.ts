@@ -58,15 +58,18 @@ function validSignature(
   );
 }
 
-function makeCustomerKey(user: NonNullable<Tip4ServPayload["data"]>["user"], paymentId: string) {
-  const identity =
-    (user?.discord_id && `discord:${user.discord_id}`) ||
-    (user?.steam_id && `steam:${user.steam_id}`) ||
-    (user?.eosid && `eos:${user.eosid}`) ||
-    (user?.username && `username:${user.username.trim().toLowerCase()}`) ||
-    `payment:${paymentId}`;
+function makeCustomerKey(
+  user: NonNullable<Tip4ServPayload["data"]>["user"]
+) {
+  const discordId = user?.discord_id?.trim();
 
-  return createHash("sha256").update(identity).digest("hex");
+  if (!discordId) {
+    throw new Error("Tip4Serv payment is missing the Discord user ID");
+  }
+
+  return createHash("sha256")
+    .update(`discord:${discordId}`)
+    .digest("hex");
 }
 
 export async function POST(request: NextRequest) {
@@ -80,7 +83,9 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const contentLength = Number(request.headers.get("content-length") || 0);
+  const contentLength = Number(
+    request.headers.get("content-length") || 0
+  );
 
   if (contentLength > 1_000_000) {
     return NextResponse.json(
@@ -155,7 +160,6 @@ export async function POST(request: NextRequest) {
   try {
     await client.query("BEGIN");
 
-    // Store the delivery ID once. Tip4Serv retries keep the same request_id.
     const eventResult = await client.query(
       `INSERT INTO public.tip4serv_events
         (request_id, event_type, payment_id)
@@ -175,12 +179,11 @@ export async function POST(request: NextRequest) {
     }
 
     if (isPayment) {
-      // Only ordinary purchases are included. Subscription records
-      // are not counted as individual purchases by this receiver.
       if (Number(data.type ?? 1) !== 1) {
         await client.query(
           `UPDATE public.tip4serv_events
-           SET processed_at = NOW()
+           SET processing_status = 'processed',
+               processed_at = NOW()
            WHERE request_id = $1`,
           [requestId]
         );
@@ -194,7 +197,9 @@ export async function POST(request: NextRequest) {
       }
 
       const amount = Number(data.amount?.total_paid);
-      const currency = String(data.amount?.currency || "").toUpperCase();
+      const currency = String(
+        data.amount?.currency || ""
+      ).toUpperCase();
 
       if (
         !Number.isFinite(amount) ||
@@ -205,7 +210,12 @@ export async function POST(request: NextRequest) {
       }
 
       const user = data.user;
-      const customerKey = makeCustomerKey(user, paymentId);
+      const customerKey = makeCustomerKey(user);
+
+      const displayName =
+        user?.discord_username?.trim() ||
+        user?.username?.trim() ||
+        null;
 
       const parsedDate = payload.created_at
         ? new Date(payload.created_at)
@@ -215,12 +225,14 @@ export async function POST(request: NextRequest) {
         ? new Date()
         : parsedDate;
 
-      // A refund may have arrived before the success event.
       const previousRefund = await client.query(
         `SELECT 1
          FROM public.tip4serv_events
          WHERE payment_id = $1
-           AND event_type IN ('payment.refund', 'payment.refunded')
+           AND event_type IN (
+             'payment.refund',
+             'payment.refunded'
+           )
          LIMIT 1`,
         [paymentId]
       );
@@ -242,10 +254,14 @@ export async function POST(request: NextRequest) {
             campaign_eligible,
             display_opt_in
           )
-         VALUES ($1, $2, NULL, $3, $4, $5, $6, $7, $8, FALSE, FALSE)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, FALSE, FALSE)
          ON CONFLICT (payment_id)
          DO UPDATE SET
            customer_key = EXCLUDED.customer_key,
+           display_name = COALESCE(
+             EXCLUDED.display_name,
+             public.tip4serv_payments.display_name
+           ),
            amount = EXCLUDED.amount,
            currency = EXCLUDED.currency,
            payment_status = CASE
@@ -263,6 +279,7 @@ export async function POST(request: NextRequest) {
         [
           paymentId,
           customerKey,
+          displayName,
           amount,
           currency,
           alreadyRefunded ? "refunded" : "paid",
@@ -286,7 +303,8 @@ export async function POST(request: NextRequest) {
 
     await client.query(
       `UPDATE public.tip4serv_events
-       SET processed_at = NOW()
+       SET processing_status = 'processed',
+           processed_at = NOW()
        WHERE request_id = $1`,
       [requestId]
     );
