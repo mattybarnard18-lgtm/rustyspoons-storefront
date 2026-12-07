@@ -71,7 +71,7 @@ export async function GET() {
       [CAMPAIGN_START, CAMPAIGN_END_EXCLUSIVE]
     );
 
-    const customers = result.rows.map((row) => ({
+      const customers = result.rows.map((row: LeaderboardRow) => ({
       username: row.username,
       totalRevenue: Number(row.total_revenue),
       payments: Number(row.payments),
