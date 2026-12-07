@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -43,6 +44,11 @@ export function Header({ initialStore }: HeaderProps) {
     return pathname.startsWith(path);
   };
 
+  const navClass = (path: string) =>
+    isActive(path)
+      ? 'text-sm font-bold text-orange-400'
+      : 'text-sm text-foreground/80 transition-colors hover:text-orange-400';
+
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container mx-auto px-4">
@@ -71,35 +77,34 @@ export function Header({ initialStore }: HeaderProps) {
 
           {/* Desktop Navigation */}
           <nav className="hidden md:flex items-center gap-6">
-            {isActive('/') ? (
-              <span className="text-sm text-white font-semibold cursor-default">
-                Home
-              </span>
-            ) : (
-              <Link href="/" className="text-sm text-foreground/80 hover:text-foreground transition-colors">
-                Home
-              </Link>
-            )}
-            {isActive('/shop') ? (
-              <span className="text-sm text-white font-semibold cursor-default">
-                Shop
-              </span>
-            ) : (
-              <Link href="/shop" className="text-sm text-foreground/80 hover:text-foreground transition-colors">
-                Shop
-              </Link>
-            )}
+            <Link href="/" className={navClass('/')}>
+              Home
+            </Link>
+
+            <Link href="/shop" className={navClass('/shop')}>
+              Shop
+            </Link>
+
+            <Link
+              href="/top-supporters"
+              className={`${navClass('/top-supporters')} flex items-center gap-1`}
+            >
+              <span>🏆</span>
+              Top Supporters
+            </Link>
+
             {store?.menu_links?.map((menuLink, index) => (
               <a
                 key={index}
                 href={menuLink.link.trim()}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-sm text-foreground/80 hover:text-foreground transition-colors"
+                className="text-sm text-foreground/80 hover:text-orange-400 transition-colors"
               >
                 {menuLink.title}
               </a>
             ))}
+
             <Link href="/cart" className="relative">
               <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-card border border-border hover:border-primary transition-colors">
                 <ShoppingCart className="w-5 h-5" />
@@ -109,7 +114,7 @@ export function Header({ initialStore }: HeaderProps) {
                     <motion.span
                       key={cartItemCount}
                       initial={{ scale: 0 }}
-                      animate={{ 
+                      animate={{
                         scale: animate ? [1, 1.5, 1] : 1,
                         rotate: animate ? [0, 10, -10, 0] : 0
                       }}
@@ -129,52 +134,68 @@ export function Header({ initialStore }: HeaderProps) {
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="md:hidden p-2 cursor-pointer"
+            aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
           >
-            {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            {mobileMenuOpen ? (
+              <X className="w-6 h-6" />
+            ) : (
+              <Menu className="w-6 h-6" />
+            )}
           </button>
         </div>
 
         {/* Mobile Navigation */}
         {mobileMenuOpen && (
           <nav className="md:hidden py-4 space-y-2 border-t border-border">
-            <Link 
-              href="/" 
-              className="block py-2 text-foreground/80 hover:text-foreground transition-colors"
+            <Link
+              href="/"
+              className={`block py-2 ${navClass('/')}`}
               onClick={() => setMobileMenuOpen(false)}
             >
               Home
             </Link>
-            <Link 
-              href="/shop" 
-              className="block py-2 text-foreground/80 hover:text-foreground transition-colors"
+
+            <Link
+              href="/shop"
+              className={`block py-2 ${navClass('/shop')}`}
               onClick={() => setMobileMenuOpen(false)}
             >
               Shop
             </Link>
+
+            <Link
+              href="/top-supporters"
+              className={`block py-2 ${navClass('/top-supporters')}`}
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              🏆 Top Supporters
+            </Link>
+
             {store?.menu_links?.map((menuLink, index) => (
               <a
                 key={index}
                 href={menuLink.link.trim()}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="block py-2 text-foreground/80 hover:text-foreground transition-colors"
+                className="block py-2 text-sm text-foreground/80 hover:text-orange-400 transition-colors"
                 onClick={() => setMobileMenuOpen(false)}
               >
                 {menuLink.title}
               </a>
             ))}
-            <Link 
-              href="/cart" 
-              className="flex items-center justify-between py-2 text-foreground/80 hover:text-foreground transition-colors"
+
+            <Link
+              href="/cart"
+              className="flex items-center justify-between py-2 text-foreground/80 hover:text-orange-400 transition-colors"
               onClick={() => setMobileMenuOpen(false)}
             >
               <span>Cart</span>
               <AnimatePresence>
-                {cartItemCount > 0 && (
+                {mounted && cartItemCount > 0 && (
                   <motion.span
                     key={cartItemCount}
                     initial={{ scale: 0 }}
-                    animate={{ 
+                    animate={{
                       scale: animate ? [1, 1.5, 1] : 1,
                       rotate: animate ? [0, 10, -10, 0] : 0
                     }}
