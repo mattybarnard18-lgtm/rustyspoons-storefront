@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -74,6 +75,33 @@ export default function TopSupportersPage() {
     { customer: podium[2], rank: 3 },
   ];
 
+  const podiumStyles = {
+    1: {
+      card: 'border-yellow-500/70 bg-gradient-to-b from-yellow-950/70 via-[#211608] to-stone-950 shadow-[0_0_35px_rgba(234,179,8,0.18)] hover:shadow-[0_0_50px_rgba(234,179,8,0.35)] sm:pb-10',
+      avatar: 'border-yellow-400 shadow-[0_0_20px_rgba(234,179,8,0.4)]',
+      amount: 'text-yellow-400',
+      badge: 'bg-yellow-500/20 text-yellow-300 border border-yellow-500/30',
+      rank: 'text-yellow-400',
+      glow: 'bg-yellow-400/10',
+    },
+    2: {
+      card: 'border-slate-400/60 bg-gradient-to-b from-slate-800/60 to-stone-950 shadow-[0_0_25px_rgba(148,163,184,0.12)] hover:shadow-[0_0_40px_rgba(148,163,184,0.25)]',
+      avatar: 'border-slate-300 shadow-[0_0_15px_rgba(203,213,225,0.3)]',
+      amount: 'text-slate-200',
+      badge: 'bg-slate-400/15 text-slate-200 border border-slate-400/30',
+      rank: 'text-slate-300',
+      glow: 'bg-slate-300/10',
+    },
+    3: {
+      card: 'border-orange-700/60 bg-gradient-to-b from-orange-950/50 to-stone-950 shadow-[0_0_25px_rgba(194,100,50,0.12)] hover:shadow-[0_0_40px_rgba(194,100,50,0.3)]',
+      avatar: 'border-orange-600 shadow-[0_0_15px_rgba(194,100,50,0.3)]',
+      amount: 'text-orange-400',
+      badge: 'bg-orange-600/15 text-orange-300 border border-orange-600/30',
+      rank: 'text-orange-400',
+      glow: 'bg-orange-500/10',
+    },
+  };
+
   return (
     <main className="min-h-screen bg-[#0b0908] text-[#f2e9df]">
       <div className="mx-auto max-w-6xl px-4 py-12">
@@ -146,45 +174,52 @@ export default function TopSupportersPage() {
 
         {!loading && !error && customers.length > 0 && (
           <>
-            <section className="mb-12 grid grid-cols-1 items-end gap-4 sm:grid-cols-3">
+            <section className="mb-12 grid grid-cols-1 items-end gap-5 sm:grid-cols-3">
 
               {podiumOrder.map(({ customer, rank }) => {
                 if (!customer) return null;
 
-                const first = rank === 1;
+                const style = podiumStyles[rank as keyof typeof podiumStyles];
 
                 return (
                   <div
                     key={customer.username}
-                    className={`relative flex flex-col items-center rounded-2xl border p-6 text-center ${
-                      first
-                        ? 'border-yellow-500/60 bg-gradient-to-b from-yellow-950/50 to-stone-950 sm:pb-10'
-                        : rank === 2
-                          ? 'border-stone-500/50 bg-stone-900'
-                          : 'border-orange-800/50 bg-stone-950'
-                    }`}
+                    className={`group relative isolate flex flex-col items-center overflow-hidden rounded-2xl border p-6 text-center transition-all duration-500 ease-out hover:-translate-y-2 hover:scale-[1.02] motion-reduce:transform-none motion-reduce:transition-none ${style.card}`}
                   >
-                    <span className="mb-3 text-3xl">
+                    {/* Animated background glow */}
+                    <div
+                      className={`pointer-events-none absolute -top-20 left-1/2 -z-10 h-48 w-48 -translate-x-1/2 rounded-full blur-3xl motion-reduce:animate-none ${
+                        rank === 1 ? 'animate-pulse' : ''
+                      } ${style.glow}`}
+                    />
+
+                    {/* Medal */}
+                    <span className={`mb-3 text-4xl transition-transform duration-500 group-hover:scale-125 motion-reduce:transition-none ${
+                      rank === 1 ? 'animate-pulse motion-reduce:animate-none' : ''
+                    }`}>
                       {rank === 1 ? '🥇' : rank === 2 ? '🥈' : '🥉'}
                     </span>
 
+                    {/* Avatar */}
                     {customer.avatar ? (
                       <img
                         src={customer.avatar}
-                        alt=""
-                        className="mb-4 h-20 w-20 rounded-full border-2 border-orange-500 object-cover"
+                        alt={`${customer.username} avatar`}
+                        className={`mb-4 h-20 w-20 rounded-full border-2 object-cover transition-all duration-500 group-hover:scale-110 motion-reduce:transition-none ${style.avatar}`}
                       />
                     ) : (
-                      <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-full border-2 border-orange-500 bg-stone-800 text-2xl font-black">
+                      <div className={`mb-4 flex h-20 w-20 items-center justify-center rounded-full border-2 bg-stone-800 text-2xl font-black transition-transform duration-500 group-hover:scale-110 motion-reduce:transition-none ${style.avatar}`}>
                         {customer.username.charAt(0).toUpperCase()}
                       </div>
                     )}
 
+                    {/* Username */}
                     <p className="mb-2 break-all font-bold">
                       {customer.username}
                     </p>
 
-                    <p className="text-xl font-black text-orange-400">
+                    {/* Spending */}
+                    <p className={`text-2xl font-black ${style.amount}`}>
                       {formatMoney(customer.totalRevenue)}
                     </p>
 
@@ -192,9 +227,16 @@ export default function TopSupportersPage() {
                       {customer.payments} payments
                     </p>
 
-                    {first && (
-                      <span className="mt-4 rounded-full bg-yellow-500/15 px-4 py-1 text-xs font-bold tracking-wider text-yellow-400">
-                        TOP SUPPORTER
+                    {/* Top supporter badge */}
+                    {rank === 1 && (
+                      <span className={`mt-4 rounded-full px-4 py-1 text-xs font-bold tracking-wider ${style.badge}`}>
+                        ✦ TOP SUPPORTER ✦
+                      </span>
+                    )}
+
+                    {rank !== 1 && (
+                      <span className={`mt-4 rounded-full px-3 py-1 text-xs font-bold ${style.badge}`}>
+                        {rank === 2 ? '2ND PLACE' : '3RD PLACE'}
                       </span>
                     )}
                   </div>
@@ -225,7 +267,7 @@ export default function TopSupportersPage() {
                   {customer.avatar ? (
                     <img
                       src={customer.avatar}
-                      alt=""
+                      alt={`${customer.username} avatar`}
                       className="h-11 w-11 rounded-full border border-stone-700 object-cover"
                     />
                   ) : (
