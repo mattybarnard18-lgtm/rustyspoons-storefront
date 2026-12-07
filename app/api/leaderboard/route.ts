@@ -1,6 +1,59 @@
+
 import { NextResponse } from 'next/server';
 
 export const dynamic = 'force-dynamic';
+
+function getLondonDateParts(date: Date) {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/London',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+  }).formatToParts(date);
+
+  const get = (type: string) =>
+    Number(parts.find((part) => part.type === type)?.value);
+
+  return {
+    year: get('year'),
+    month: get('month'),
+    day: get('day'),
+  };
+}
+
+function londonMidnightUtc(year: number, month: number, day: number) {
+  const target = Date.UTC(year, month - 1, day);
+
+  // Find the UTC instant corresponding to midnight in London.
+  const formatter = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/London',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: 'numeric',
+    second: 'numeric',
+    hourCycle: 'h23',
+  });
+
+  const parts = formatter.formatToParts(new Date(target));
+
+  const get = (type: string) =>
+    Number(parts.find((part) => part.type === type)?.value);
+
+  const displayedAsUtc = Date.UTC(
+    get('year'),
+    get('month') - 1,
+    get('day'),
+    get('hour'),
+    get('minute'),
+    get('second')
+  );
+
+  const offset = displayedAsUtc - target;
+
+  return target - offset;
+}
 
 export async function GET(request: Request) {
   const apiKey = process.env.TIP4SERV_LEADERBOARD_API_KEY;
@@ -15,32 +68,60 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const period = searchParams.get('period') || 'all';
 
+  if (!['daily', 'month', 'all'].includes(period)) {
+    return NextResponse.json(
+      { error: 'Invalid leaderboard period' },
+      { status: 400 }
+    );
+  }
+
   const params = new URLSearchParams({
     page: '1',
     max_page: '50',
     sort: 'revenue',
   });
 
-  if (period === 'month') {
+  if (period === 'daily') {
     const now = new Date();
-    const start = new Date(
-      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)
-    );
-    const end = new Date(
-      Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1) - 1
-    );
+    const { year, month, day } = getLondonDateParts(now);
+
+    const start = londonMidnightUtc(year, month, day);
+    const nextDay = new Date(Date.UTC(year, month - 1, day + 1));
+
+    const end = londonMidnightUtc(
+      nextDay.getUTCFullYear(),
+      nextDay.getUTCMonth() + 1,
+      nextDay.getUTCDate()
+    ) - 1;
 
     params.set(
       'date_filter',
       JSON.stringify([
-        Math.floor(start.getTime() / 1000),
-        Math.floor(end.getTime() / 1000),
+        Math.floor(start / 1000),
+        Math.floor(end / 1000),
       ])
     );
-  } else if (period !== 'all') {
-    return NextResponse.json(
-      { error: 'Invalid leaderboard period' },
-      { status: 400 }
+  }
+
+  if (period === 'month') {
+    const now = new Date();
+    const { year, month } = getLondonDateParts(now);
+
+    const start = londonMidnightUtc(year, month, 1);
+    const nextMonth = new Date(Date.UTC(year, month, 1));
+
+    const end = londonMidnightUtc(
+      nextMonth.getUTCFullYear(),
+      nextMonth.getUTCMonth() + 1,
+      1
+    ) - 1;
+
+    params.set(
+      'date_filter',
+      JSON.stringify([
+        Math.floor(start / 1000),
+        Math.floor(end / 1000),
+      ])
     );
   }
 
@@ -52,12 +133,13 @@ export async function GET(request: Request) {
           Authorization: `Bearer ${apiKey}`,
           Accept: 'application/json',
         },
-        next: { revalidate: 300 },
+        cache: 'no-store',
       }
     );
 
     if (!response.ok) {
       console.error('Tip4Serv leaderboard error:', response.status);
+
       return NextResponse.json(
         { error: 'Unable to load leaderboard' },
         { status: 502 }
@@ -80,13 +162,21 @@ export async function GET(request: Request) {
       })
     );
 
-    return NextResponse.json({
-      customers,
-      currency: data.currency || 'GBP',
-      period,
-    });
+    return NextResponse.json(
+      {
+        customers,
+        currency: data.currency || 'GBP',
+        period,
+      },
+      {
+        headers: {
+          'Cache-Control': 'no-store, max-age=0',
+        },
+      }
+    );
   } catch (error) {
     console.error('Leaderboard request failed:', error);
+
     return NextResponse.json(
       { error: 'Unable to load leaderboard' },
       { status: 500 }
