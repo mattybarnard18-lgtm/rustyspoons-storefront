@@ -213,6 +213,11 @@ export default function ShopPage() {
     };
   }, [allProducts.length, isLoading, hasMore, handleLoadMore]);
 
+  // Find the selected category so its parent can be identified safely.
+  const selectedCategoryData = categories?.categories.find(
+    (category) => category.id === selectedCategory
+  );
+
   // Safely determine which categories to display
   const visibleCategories = (() => {
     if (!categoriesByParent) {
