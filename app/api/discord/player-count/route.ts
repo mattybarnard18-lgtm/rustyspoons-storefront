@@ -29,8 +29,8 @@ export async function GET() {
 
     const channel = await response.json();
 
-    const match = channel.name?.match(/🌐\s*(\d+)/u);
-
+const match = channel.name.match(/🌐\s*(\d+)/u);
+    
     if (!match) {
       throw new Error('Player count not found in Discord channel name');
     }
