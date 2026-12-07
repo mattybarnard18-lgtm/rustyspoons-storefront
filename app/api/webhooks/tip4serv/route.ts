@@ -116,6 +116,7 @@ export async function POST(request: NextRequest) {
 
   if (!secret) {
     console.error("Tip4Serv webhook secret is not configured.");
+
     return NextResponse.json(
       { error: "Webhook is not configured" },
       { status: 500 }
@@ -300,7 +301,7 @@ export async function POST(request: NextRequest) {
             campaign_eligible,
             display_opt_in
           )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, FALSE, FALSE)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, TRUE, TRUE)
          ON CONFLICT (payment_id)
          DO UPDATE SET
            customer_key = EXCLUDED.customer_key,
@@ -321,6 +322,8 @@ export async function POST(request: NextRequest) {
              EXCLUDED.refunded_at
            ),
            mode = EXCLUDED.mode,
+           campaign_eligible = TRUE,
+           display_opt_in = TRUE,
            updated_at = NOW()`,
         [
           paymentId,
