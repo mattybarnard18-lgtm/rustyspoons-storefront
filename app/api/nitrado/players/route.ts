@@ -1,88 +1,94 @@
 
-import { NextResponse } from 'next/server';
+import { NextResponse } from "next/server";
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export async function GET() {
   try {
-    const token = process.env.NITRADO_API_TOKEN;
-    const serviceId = process.env.NITRADO_SERVICE_ID;
+    const token = process.env.DISCORD_BOT_TOKEN;
 
-    if (!token || !serviceId) {
-      throw new Error('Missing Nitrado environment variables');
+    if (!token) {
+      throw new Error("Missing Discord bot token");
     }
 
-    const filePath =
-      '/games/ni12824036_1/ftproot/rustconsole/server/profile/logs/public.log';
+    const channelId = "1564717215826321438";
 
-    // Step 1: Ask Nitrado for a temporary download token
-    const seekUrl = new URL(
-      `https://api.nitrado.net/services/${serviceId}/gameservers/file_server/seek`
+    const response = await fetch(
+      `https://discord.com/api/v10/channels/${channelId}`,
+      {
+        headers: {
+          Authorization: `Bot ${token}`,
+          Accept: "application/json",
+        },
+        cache: "no-store",
+      }
     );
 
-    seekUrl.searchParams.set('file', filePath);
-    seekUrl.searchParams.set('offset', '-20000');
-    seekUrl.searchParams.set('length', '20000');
-    seekUrl.searchParams.set('mode', 'raw');
-
-    const seekResponse = await fetch(seekUrl, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: 'application/json',
-      },
-      cache: 'no-store',
-    });
-
-    const seekResult = await seekResponse.json();
-
-    if (!seekResponse.ok || seekResult.status !== 'success') {
-      return NextResponse.json({
-        success: false,
-        step: 'request-download-token',
-        httpStatus: seekResponse.status,
-        result: seekResult,
-      });
+    if (!response.ok) {
+      throw new Error(`Discord returned HTTP ${response.status}`);
     }
 
-    const downloadToken = seekResult.data?.token;
+    const channel = await response.json();
+    const channelName =
+      typeof channel.name === "string" ? channel.name : "";
 
-    if (!downloadToken?.url || !downloadToken?.token) {
-      return NextResponse.json({
-        success: false,
-        step: 'read-download-token',
-        result: seekResult,
-      });
-    }
+    // Accept formats such as:
+    // 🌐 42
+    // 🌐・42
+    // 🌐 players-42
+    // 🌐・players-online-42
 
-    // Step 2: Download the actual log contents
-    const downloadUrl = new URL(downloadToken.url);
-    downloadUrl.searchParams.set('token', downloadToken.token);
+    const match = channelName.match(/🌐[^\d]{0,40}(\d+)/u);
 
-    const fileResponse = await fetch(downloadUrl, {
-      cache: 'no-store',
-    });
-
-    if (!fileResponse.ok) {
-      throw new Error(
-        `Log download failed: HTTP ${fileResponse.status}`
+    if (!match) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Could not find player count in Discord channel name",
+          channelName,
+        },
+        { status: 200 }
       );
     }
 
-    const logText = await fileResponse.text();
+    const players = Number(match[1]);
 
-    return NextResponse.json({
-      success: true,
-      characters: logText.length,
-      logTail: logText.slice(-5000),
-    });
+    if (!Number.isInteger(players) || players < 0 || players > 100) {
+      throw new Error("Discord player count is outside the expected range");
+    }
 
+    return NextResponse.json(
+      {
+        success: true,
+        players,
+        maxPlayers: 100,
+        channelName,
+        updatedAt: new Date().toISOString(),
+      },
+      {
+        headers: {
+          "Cache-Control": "no-store, no-cache, must-revalidate",
+        },
+      }
+    );
   } catch (error) {
+    console.error("Discord player count error:", error);
+
     return NextResponse.json(
       {
         success: false,
-        error: error instanceof Error ? error.message : String(error),
+        error:
+          error instanceof Error
+            ? error.message
+            : "Unable to retrieve player count",
       },
-      { status: 500 }
+      {
+        status: 503,
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      }
     );
   }
 }
