@@ -1,5 +1,3 @@
-
-
 {/* CINEMATIC RUSTYSPOONS HERO */}
 
 <section className="relative isolate min-h-[760px] overflow-hidden border-b border-[#9b5937]/40 bg-[#090706] sm:min-h-[850px]">
