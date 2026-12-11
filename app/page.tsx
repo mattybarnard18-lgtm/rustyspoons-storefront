@@ -22,6 +22,7 @@ type PlayerData = {
   channelName?: string;
 };
 
+// IMPORTANT: Replace with your actual Discord invite.
 const DISCORD_URL = "https://discord.gg/rustyspoons";
 
 export default function HomePage() {
@@ -68,12 +69,12 @@ export default function HomePage() {
   return (
     <main className="min-h-screen overflow-hidden bg-[#090807] text-[#f3eee7]">
 
-      {/* HERO */}
+      {/* CINEMATIC HERO */}
 
       <section className="relative flex min-h-[680px] items-center overflow-hidden border-b border-[#9b5937]/30 sm:min-h-[760px]">
 
         <div
-          className="absolute inset-0 bg-cover bg-[center_55%] scale-[1.02]"
+          className="absolute inset-0 scale-[1.02] bg-cover bg-[center_55%]"
           style={{ backgroundImage: "url('/rr1-harbour.webp')" }}
         />
 
@@ -148,8 +149,6 @@ export default function HomePage() {
 
           </div>
         </div>
-
-        <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#c16b3d]/70 to-transparent" />
       </section>
 
 
@@ -204,7 +203,7 @@ export default function HomePage() {
       </section>
 
 
-      {/* INTRODUCTION / LIGHTHOUSE */}
+      {/* RR1 INTRODUCTION */}
 
       <section className="relative border-b border-[#765039]/30 bg-[#0a0908]">
 
@@ -246,7 +245,6 @@ export default function HomePage() {
             />
 
             <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/10" />
-            <div className="absolute inset-0 border-[12px] border-black/10" />
 
             <div className="absolute bottom-0 left-0 right-0 flex items-end justify-between p-6 sm:p-8">
               <div>
