@@ -1,35 +1,44 @@
+
 @import "tailwindcss";
 
 /* ==========================================
-   RR1 RUSTYSPOONS REMASTERED
-   FROZEN APOCALYPSE CHRISTMAS DESIGN SYSTEM
+   RUSTYSPOONS REMASTERED
+   PREMIUM OBSIDIAN / COPPER DESIGN SYSTEM
 ========================================== */
 
 :root {
   color-scheme: dark;
 
-  --background: #090c10;
-  --foreground: #f2eee8;
+  --background: #080807;
+  --foreground: #f5f0e9;
 
-  --primary: #d65a24;
-  --secondary: #81351e;
-  --accent: #f28a3c;
+  --primary: #c75b2b;
+  --secondary: #78371f;
+  --accent: #f09a55;
 
-  --card: #13191f;
-  --border: #34424d;
-  --muted: #a7b2bb;
+  --card: #11100e;
+  --border: #39302a;
+  --muted: #aaa198;
 
-  --ember: #ff5b24;
-  --ember-dark: #9e321b;
+  --ember: #ed6533;
+  --ember-dark: #963c21;
   --rust: #a74727;
-  --steel: #252d34;
-  --smoke: #11171d;
+  --steel: #292522;
+  --smoke: #11100e;
 
-  --ice: #8ed8f2;
-  --ice-bright: #d7f4ff;
-  --ice-dark: #315f75;
+  --ice: #b7a28e;
+  --ice-bright: #e8d6c1;
+  --ice-dark: #655044;
   --pine: #315b43;
   --holiday-red: #a8322b;
+
+  --copper: #c77a48;
+  --gold: #f0c477;
+  --bronze: #70442c;
+  --surface: #100e0c;
+  --surface-raised: #17130f;
+  --surface-soft: #211811;
+  --line: rgba(199, 122, 72, 0.19);
 }
 
 @theme inline {
@@ -53,13 +62,18 @@
 html {
   scroll-behavior: smooth;
   background: var(--background);
+  scrollbar-color: #70442c #080807;
 }
 
 body {
   position: relative;
   isolation: isolate;
   background:
-    radial-gradient(ellipse at 50% -15%, rgba(91, 145, 171, 0.13), transparent 48%),
+    radial-gradient(
+      ellipse at 50% -15%,
+      rgba(199, 91, 43, 0.10),
+      transparent 48%
+    ),
     var(--background);
   color: var(--foreground);
   font-family: system-ui, -apple-system, sans-serif;
@@ -69,7 +83,7 @@ body {
 }
 
 ::selection {
-  background: rgba(142, 216, 242, 0.35);
+  background: rgba(199, 91, 43, 0.4);
   color: #ffffff;
 }
 
@@ -83,9 +97,14 @@ a {
   transition-duration: 200ms;
 }
 
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+}
+
 /* ==========================================
-   FROZEN APOCALYPSE ATMOSPHERE
-   Decorative layers never intercept clicks.
+   PREMIUM ATMOSPHERE
 ========================================== */
 
 body::before {
@@ -94,15 +113,30 @@ body::before {
   inset: 0;
   z-index: 40;
   pointer-events: none;
-  opacity: 0.32;
+  opacity: 0.17;
   background-image:
-    radial-gradient(2px 2px at 18px 32px, rgba(235, 249, 255, 0.9) 98%, transparent),
-    radial-gradient(1.5px 1.5px at 78px 118px, rgba(215, 244, 255, 0.8) 98%, transparent),
-    radial-gradient(2px 2px at 142px 62px, rgba(255, 255, 255, 0.8) 98%, transparent),
-    radial-gradient(1px 1px at 205px 155px, rgba(215, 244, 255, 0.8) 98%, transparent),
-    radial-gradient(2px 2px at 260px 28px, rgba(255, 255, 255, 0.8) 98%, transparent);
+    radial-gradient(
+      1px 1px at 18px 32px,
+      rgba(255, 219, 180, 0.8) 98%,
+      transparent
+    ),
+    radial-gradient(
+      1.5px 1.5px at 78px 118px,
+      rgba(224, 156, 105, 0.7) 98%,
+      transparent
+    ),
+    radial-gradient(
+      1px 1px at 142px 62px,
+      rgba(255, 255, 255, 0.65) 98%,
+      transparent
+    ),
+    radial-gradient(
+      1px 1px at 205px 155px,
+      rgba(235, 180, 140, 0.7) 98%,
+      transparent
+    );
   background-size: 280px 190px;
-  animation: christmas-snow-drift 18s linear infinite;
+  animation: ember-drift 35s linear infinite;
 }
 
 body::after {
@@ -111,117 +145,124 @@ body::after {
   top: 0;
   left: 0;
   right: 0;
-  height: 3px;
+  height: 2px;
   z-index: 60;
   pointer-events: none;
   background: linear-gradient(
     90deg,
-    #a8322b 0%,
-    #e7c56b 16%,
-    #315b43 32%,
-    #8ed8f2 48%,
-    #d65a24 64%,
-    #e7c56b 80%,
-    #a8322b 100%
+    transparent,
+    #78371f 15%,
+    #c75b2b 38%,
+    #f0c477 50%,
+    #c75b2b 65%,
+    #78371f 85%,
+    transparent
   );
-  background-size: 200% 100%;
-  animation: christmas-lights-glow 8s linear infinite;
-  box-shadow: 0 0 12px rgba(142, 216, 242, 0.22);
+  opacity: 0.85;
+  box-shadow: 0 0 14px rgba(199, 91, 43, 0.22);
 }
 
-@keyframes christmas-snow-drift {
-  from { background-position: 0 -190px; }
-  to { background-position: 80px 760px; }
-}
-
-@keyframes christmas-lights-glow {
-  0%, 100% { opacity: 0.65; background-position: 0 0; }
-  50% { opacity: 1; background-position: 100% 0; }
+@keyframes ember-drift {
+  from {
+    background-position: 0 -190px;
+  }
+  to {
+    background-position: 80px 760px;
+  }
 }
 
 /* ==========================================
-   APOCALYPSE SCROLLBAR
+   PREMIUM SCROLLBAR
 ========================================== */
 
 ::-webkit-scrollbar {
-  width: 10px;
+  width: 9px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #090c10;
+  background: #080807;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #496477;
-  border: 2px solid #090c10;
+  background: linear-gradient(
+    180deg,
+    #9b5735,
+    #573522
+  );
+  border: 2px solid #080807;
   border-radius: 10px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--ice);
+  background: #d18a55;
 }
 
 /* ==========================================
-   EMBER + ICE GLOW EFFECTS
+   COPPER / GOLD GLOW EFFECTS
 ========================================== */
 
 .glow-primary {
   box-shadow:
-    0 0 12px rgba(214, 90, 36, 0.25),
-    0 0 30px rgba(214, 90, 36, 0.12);
+    0 0 12px rgba(214, 90, 36, 0.22),
+    0 0 35px rgba(214, 90, 36, 0.09);
 }
 
 .glow-secondary {
   box-shadow:
-    0 0 12px rgba(129, 53, 30, 0.3),
-    0 0 30px rgba(129, 53, 30, 0.12);
+    0 0 12px rgba(129, 53, 30, 0.25),
+    0 0 30px rgba(129, 53, 30, 0.1);
 }
 
 .glow-accent {
   box-shadow:
-    0 0 12px rgba(242, 138, 60, 0.3),
-    0 0 30px rgba(242, 138, 60, 0.12);
+    0 0 12px rgba(242, 138, 60, 0.25),
+    0 0 35px rgba(242, 138, 60, 0.12);
 }
 
 .glow-ice {
   box-shadow:
-    0 0 12px rgba(142, 216, 242, 0.25),
-    0 0 30px rgba(142, 216, 242, 0.12);
+    0 0 12px rgba(183, 162, 142, 0.18),
+    0 0 30px rgba(183, 162, 142, 0.08);
 }
 
 .ice-text {
-  color: var(--ice);
-  text-shadow: 0 0 18px rgba(142, 216, 242, 0.25);
+  color: var(--gold);
+  text-shadow: 0 0 18px rgba(240, 196, 119, 0.18);
+}
+
+.apocalypse-text {
+  color: var(--accent);
+  text-shadow: 0 0 18px rgba(214, 90, 36, 0.18);
 }
 
 /* ==========================================
-   APOCALYPSE GRADIENTS
+   PREMIUM GRADIENTS
 ========================================== */
 
 .gradient-primary {
   background: linear-gradient(
     135deg,
-    #81351e 0%,
-    #d65a24 55%,
-    #f28a3c 100%
+    #78371f 0%,
+    #c75b2b 48%,
+    #f09a55 100%
   );
 }
 
 .gradient-card {
   background: linear-gradient(
-    135deg,
-    rgba(214, 90, 36, 0.09) 0%,
-    rgba(49, 95, 117, 0.08) 55%,
-    rgba(0, 0, 0, 0.2) 100%
+    145deg,
+    rgba(199, 91, 43, 0.10),
+    rgba(112, 68, 44, 0.06) 55%,
+    rgba(0, 0, 0, 0.25)
   );
 }
 
 .gradient-winter {
   background: linear-gradient(
     135deg,
-    rgba(49, 95, 117, 0.34),
-    rgba(19, 25, 31, 0.96) 52%,
-    rgba(129, 53, 30, 0.2)
+    rgba(112, 68, 44, 0.30),
+    rgba(19, 16, 13, 0.97) 52%,
+    rgba(129, 53, 30, 0.16)
   );
 }
 
@@ -231,58 +272,110 @@ body::after {
 
 .grid-pattern {
   background-image:
-    linear-gradient(rgba(142, 216, 242, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(142, 216, 242, 0.035) 1px, transparent 1px);
-  background-size: 50px 50px;
+    linear-gradient(
+      rgba(199, 122, 72, 0.035) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      rgba(199, 122, 72, 0.035) 1px,
+      transparent 1px
+    );
+  background-size: 54px 54px;
 }
 
 /* ==========================================
-   SCORCHED / FROSTED METAL SURFACES
+   PREMIUM METAL SURFACES
 ========================================== */
 
 .apocalypse-panel {
+  position: relative;
   background:
-    linear-gradient(145deg, rgba(35, 45, 53, 0.96), rgba(12, 16, 20, 0.98));
-  border: 1px solid rgba(117, 172, 195, 0.28);
+    linear-gradient(
+      145deg,
+      rgba(37, 29, 23, 0.97),
+      rgba(12, 11, 9, 0.99)
+    );
+  border: 1px solid rgba(199, 122, 72, 0.24);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.045),
-    0 12px 35px rgba(0, 0, 0, 0.4);
+    0 15px 40px rgba(0, 0, 0, 0.38);
+  backdrop-filter: blur(14px);
 }
 
 .apocalypse-border {
-  border: 1px solid rgba(142, 216, 242, 0.32);
-}
-
-.apocalypse-text {
-  color: #f28a3c;
-  text-shadow: 0 0 18px rgba(214, 90, 36, 0.2);
+  border: 1px solid rgba(199, 122, 72, 0.35);
 }
 
 .frosted-panel {
   background: linear-gradient(
     145deg,
-    rgba(30, 48, 59, 0.82),
-    rgba(12, 17, 22, 0.96)
+    rgba(42, 31, 24, 0.88),
+    rgba(12, 11, 9, 0.97)
   );
-  border: 1px solid rgba(142, 216, 242, 0.24);
+  border: 1px solid rgba(199, 122, 72, 0.23);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.04),
-    0 12px 35px rgba(0, 0, 0, 0.32);
-  backdrop-filter: blur(12px);
+    inset 0 1px 0 rgba(255, 255, 255, 0.035),
+    0 14px 38px rgba(0, 0, 0, 0.32);
+  backdrop-filter: blur(16px);
 }
 
 /* ==========================================
-   SUBTLE EMBER + WINTER ANIMATIONS
+   PREMIUM CARD HOVER
+========================================== */
+
+.premium-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(199, 122, 72, 0.18);
+  background: linear-gradient(
+    145deg,
+    rgba(27, 21, 16, 0.96),
+    rgba(10, 10, 9, 0.98)
+  );
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.28);
+  transition:
+    transform 250ms ease,
+    border-color 250ms ease,
+    box-shadow 250ms ease;
+}
+
+.premium-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 12%;
+  right: 12%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(240, 196, 119, 0.65),
+    transparent
+  );
+  opacity: 0.7;
+}
+
+.premium-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(199, 122, 72, 0.42);
+  box-shadow:
+    0 18px 45px rgba(0, 0, 0, 0.42),
+    0 0 28px rgba(199, 91, 43, 0.07);
+}
+
+/* ==========================================
+   EMBER ANIMATIONS
 ========================================== */
 
 @keyframes ember-pulse {
   0%, 100% {
-    opacity: 0.7;
-    box-shadow: 0 0 8px rgba(214, 90, 36, 0.15);
+    opacity: 0.72;
+    box-shadow: 0 0 8px rgba(214, 90, 36, 0.13);
   }
   50% {
     opacity: 1;
-    box-shadow: 0 0 22px rgba(214, 90, 36, 0.4);
+    box-shadow: 0 0 22px rgba(214, 90, 36, 0.35);
   }
 }
 
@@ -293,11 +386,11 @@ body::after {
 @keyframes ice-pulse {
   0%, 100% {
     opacity: 0.72;
-    box-shadow: 0 0 8px rgba(142, 216, 242, 0.12);
+    box-shadow: 0 0 8px rgba(240, 196, 119, 0.10);
   }
   50% {
     opacity: 1;
-    box-shadow: 0 0 22px rgba(142, 216, 242, 0.35);
+    box-shadow: 0 0 22px rgba(240, 196, 119, 0.28);
   }
 }
 
@@ -305,11 +398,15 @@ body::after {
   animation: ice-pulse 3.8s ease-in-out infinite;
 }
 
-/* Optional class for a festive accent on a header or banner. */
+/* ==========================================
+   OPTIONAL CHRISTMAS ACCENT
+   Use only on seasonal elements.
+========================================== */
+
 .christmas-accent {
-  border-color: rgba(142, 216, 242, 0.4);
+  border-color: rgba(240, 196, 119, 0.4);
   box-shadow:
-    0 0 16px rgba(142, 216, 242, 0.1),
+    0 0 16px rgba(240, 196, 119, 0.10),
     0 0 18px rgba(214, 90, 36, 0.08);
 }
 
@@ -322,20 +419,10 @@ body::after {
   margin-right: auto;
 }
 
-/* Respect reduced-motion preferences. */
+/* ==========================================
+   CHRISTMAS SANTA FLYBY
+========================================== */
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
-/* CHRISTMAS SANTA FLYBY */
 .santa-flyby {
   position: absolute;
   top: 110px;
@@ -368,7 +455,20 @@ body::after {
   }
 }
 
+/* ==========================================
+   ACCESSIBILITY / REDUCED MOTION
+========================================== */
+
 @media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
   .santa-flyby {
     animation: none;
     display: none;
