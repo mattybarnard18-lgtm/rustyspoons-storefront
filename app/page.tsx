@@ -1,5 +1,4 @@
 
-
 import Link from "next/link";
 import { ShoppingBag, Sparkles, ArrowRight } from "lucide-react";
 
@@ -14,7 +13,8 @@ export default function HomePage() {
         <div className="absolute inset-0 -z-20">
           <img
             src="/rr1-harbour.webp"
-            alt=""
+            alt="RustySpoons harbour"
+            fetchPriority="high"
             className="h-full w-full object-cover object-center opacity-[0.17]"
           />
         </div>
@@ -55,7 +55,7 @@ export default function HomePage() {
             </span>
           </h1>
 
-          {/* Small brand signature */}
+          {/* Brand signature */}
           <div className="mt-9 h-px w-20 bg-gradient-to-r from-transparent via-[#c8794e] to-transparent" />
 
           <p className="mt-7 max-w-lg text-sm leading-7 text-[#c5bbb1] sm:text-base">
@@ -75,14 +75,16 @@ export default function HomePage() {
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
             </Link>
 
-            <Link
-              href="/prize-spins"
-              className="group flex items-center justify-center gap-4 border border-[#806044]/70 bg-black/45 px-9 py-4 text-xs font-black uppercase tracking-[0.15em] text-[#eee4d9] backdrop-blur-sm transition duration-300 hover:-translate-y-1 hover:border-[#d28b55] hover:bg-[#21140e]"
+            {/* Prize Spins - route coming soon */}
+            <button
+              type="button"
+              disabled
+              title="Prize Spins coming soon"
+              className="flex cursor-not-allowed items-center justify-center gap-4 border border-[#806044]/70 bg-black/45 px-9 py-4 text-xs font-black uppercase tracking-[0.15em] text-[#eee4d9]/65 backdrop-blur-sm"
             >
               <Sparkles className="h-4 w-4 text-[#d99a61]" />
-              Prize spins
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-            </Link>
+              Prize spins · Coming soon
+            </button>
 
           </div>
 
@@ -101,3 +103,4 @@ export default function HomePage() {
     </main>
   );
 }
+`
