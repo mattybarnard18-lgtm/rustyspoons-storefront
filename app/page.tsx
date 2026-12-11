@@ -1,73 +1,98 @@
 
-import Link from "next/link";
-import {
-  ArrowRight,
-  MessageCircle,
-} from "lucide-react";
 
-const DISCORD_URL = "https://discord.gg/YOUR_INVITE_CODE";
+import Link from "next/link";
+import { ShoppingBag, Sparkles, ArrowRight } from "lucide-react";
 
 export default function HomePage() {
   return (
-    <main className="min-h-screen overflow-hidden bg-[#090706] text-white">
+    <main className="min-h-screen overflow-hidden bg-[#080706] text-white">
 
-      {/* CINEMATIC HERO */}
-      <section className="relative isolate flex min-h-[680px] items-center overflow-hidden border-b border-[#9b5937]/30 bg-[#090706] sm:min-h-[740px]">
+      {/* CENTRED CINEMATIC HERO */}
+      <section className="relative isolate flex min-h-[780px] items-center justify-center overflow-hidden border-b border-[#9b5937]/25">
 
-        {/* Harbour photograph */}
-        <img
-          src="/rr1-harbour.webp"
-          alt="RustySpoons Rust Console harbour"
-          fetchPriority="high"
-          className="absolute inset-0 z-0 h-full w-full object-cover object-center"
-        />
+        {/* Atmospheric harbour background */}
+        <div className="absolute inset-0 -z-20">
+          <img
+            src="/rr1-harbour.webp"
+            alt=""
+            className="h-full w-full object-cover object-center opacity-[0.17]"
+          />
+        </div>
 
-        {/* Image shading */}
-        <div className="absolute inset-0 z-[1] bg-gradient-to-r from-black/75 via-black/35 to-black/10" />
-        <div className="absolute inset-0 z-[1] bg-gradient-to-t from-[#090706]/75 via-transparent to-black/10" />
+        {/* Dark premium background */}
+        <div className="absolute inset-0 -z-10 bg-[#080706]/75" />
+        <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_50%_42%,rgba(190,76,35,0.17),transparent_55%)]" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-black/20 via-transparent to-black/70" />
 
-        {/* Hero content */}
-        <div className="relative z-10 mx-auto w-full max-w-[1450px] px-7 py-28 sm:px-14 lg:px-20">
+        {/* Subtle atmospheric lights */}
+        <div className="pointer-events-none absolute left-[15%] top-[22%] h-1 w-1 rounded-full bg-[#e7a66d] opacity-60 shadow-[0_0_12px_3px_rgba(231,166,109,0.35)]" />
+        <div className="pointer-events-none absolute right-[19%] top-[34%] h-1 w-1 rounded-full bg-[#e7a66d] opacity-50 shadow-[0_0_12px_3px_rgba(231,166,109,0.3)]" />
+        <div className="pointer-events-none absolute left-[28%] bottom-[24%] h-1 w-1 rounded-full bg-[#e47742] opacity-50" />
+        <div className="pointer-events-none absolute right-[31%] bottom-[19%] h-1 w-1 rounded-full bg-[#e47742] opacity-40" />
 
-          <div className="max-w-2xl">
+        <div className="relative mx-auto flex w-full max-w-7xl flex-col items-center px-6 py-28 text-center">
 
-            <p className="mb-7 text-[11px] font-semibold uppercase tracking-[0.3em] text-[#e9a06e]">
-              RR1 · Rust Console Edition
-            </p>
+          {/* Eyebrow */}
+          <div className="mb-9 flex items-center gap-3">
+            <span className="h-px w-8 bg-[#b76b43]" />
+            <span className="text-[10px] font-bold uppercase tracking-[0.38em] text-[#dca477] sm:text-xs">
+              The RustySpoons Network
+            </span>
+            <span className="h-px w-8 bg-[#b76b43]" />
+          </div>
 
-            <h1 className="text-7xl font-black uppercase leading-[0.84] tracking-[-0.07em] text-white sm:text-8xl lg:text-[112px]">
+          <p className="mb-5 text-[10px] font-bold uppercase tracking-[0.4em] text-[#b9a99a] sm:text-xs">
+            Rust Console Edition
+          </p>
+
+          {/* Main wordmark */}
+          <h1 className="text-[clamp(4.5rem,13vw,11rem)] font-black uppercase leading-[0.77] tracking-[-0.085em]">
+            <span className="block text-[#e47742] drop-shadow-[0_5px_35px_rgba(190,76,35,0.15)]">
               RUSTY
-              <span className="block text-[#e47742]">
-                SPOONS
-              </span>
-            </h1>
+            </span>
+            <span className="mt-3 block text-[#f2eee8]">
+              SPOONS
+            </span>
+          </h1>
 
-            <p className="mt-8 max-w-lg text-base leading-7 text-white/80 sm:text-lg">
-              Build your base. Defend your ground. Make every wipe count.
-            </p>
+          {/* Small brand signature */}
+          <div className="mt-9 h-px w-20 bg-gradient-to-r from-transparent via-[#c8794e] to-transparent" />
 
-            <div className="mt-9 flex flex-wrap gap-3">
+          <p className="mt-7 max-w-lg text-sm leading-7 text-[#c5bbb1] sm:text-base">
+            Survive the wipe. Build your legacy.
+            Make your mark on RR1.
+          </p>
 
-              <Link
-                href="/shop"
-                className="inline-flex items-center gap-4 border border-[#e18a54] bg-[#c85e30] px-7 py-4 text-xs font-bold uppercase tracking-[0.15em] text-white transition duration-300 hover:-translate-y-1 hover:bg-[#e47742]"
-              >
-                Enter the armory
-                <ArrowRight className="h-4 w-4" />
-              </Link>
+          {/* Main actions */}
+          <div className="mt-10 flex w-full flex-col justify-center gap-4 sm:w-auto sm:flex-row">
 
-              <a
-                href={DISCORD_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-3 border border-white/40 bg-black/25 px-7 py-4 text-xs font-bold uppercase tracking-[0.15em] text-white backdrop-blur-sm transition duration-300 hover:-translate-y-1 hover:border-[#e47742] hover:bg-black/50"
-              >
-                <MessageCircle className="h-4 w-4" />
-                Join Discord
-              </a>
+            <Link
+              href="/shop"
+              className="group flex items-center justify-center gap-4 border border-[#e18a54] bg-[#bd572d] px-9 py-4 text-xs font-black uppercase tracking-[0.15em] text-white shadow-[0_8px_35px_rgba(190,76,35,0.16)] transition duration-300 hover:-translate-y-1 hover:bg-[#df7540] hover:shadow-[0_12px_40px_rgba(190,76,35,0.28)]"
+            >
+              <ShoppingBag className="h-4 w-4" />
+              Shop kits
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+            </Link>
 
-            </div>
+            <Link
+              href="/prize-spins"
+              className="group flex items-center justify-center gap-4 border border-[#806044]/70 bg-black/45 px-9 py-4 text-xs font-black uppercase tracking-[0.15em] text-[#eee4d9] backdrop-blur-sm transition duration-300 hover:-translate-y-1 hover:border-[#d28b55] hover:bg-[#21140e]"
+            >
+              <Sparkles className="h-4 w-4 text-[#d99a61]" />
+              Prize spins
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+            </Link>
 
+          </div>
+
+          {/* Footer signature */}
+          <div className="mt-20 flex items-center gap-4 text-[9px] font-bold uppercase tracking-[0.28em] text-[#8e8175]">
+            <span>RR1</span>
+            <span className="h-1 w-1 rounded-full bg-[#bd7048]" />
+            <span>Rust Console</span>
+            <span className="h-1 w-1 rounded-full bg-[#bd7048]" />
+            <span>Remastered</span>
           </div>
 
         </div>
