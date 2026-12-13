@@ -4,6 +4,7 @@ import { useCart } from '@/hooks/use-cart';
 import { useStore, useCheckoutIdentifiers, useCheckout } from '@/hooks/use-api';
 import { ShoppingCart, Loader2, CheckCircle, AlertCircle } from 'lucide-react';
 import { useState, useEffect, useMemo, Suspense } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import type { CheckoutUser, ProductDetailed } from '@/lib/schemas';
 import { openTip4ServCheckout, type Tip4ServProductSimple } from '@/lib/tip4serv';
@@ -54,6 +55,8 @@ function CheckoutContent() {
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const [legalConsent, setLegalConsent] = useState(false);
+  const [consentError, setConsentError] = useState(false);
   const [isHydrated, setIsHydrated] = useState(false);
   const [isRedirecting, setIsRedirecting] = useState(false);
 
@@ -168,6 +171,11 @@ function CheckoutContent() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setCheckoutError(null);
+
+    if (!legalConsent) {
+      setConsentError(true);
+      return;
+    }
 
     if (!flagsLoaded) {
       setCheckoutError('Loading checkout configuration, please try again.');
@@ -519,6 +527,32 @@ function CheckoutContent() {
                     </div>
                   </div>
                 )}
+
+                {/* Legal consent (UK Consumer Contracts Regulations 2013) */}
+                <div>
+                  <label className="flex items-start gap-3 cursor-pointer text-sm text-muted">
+                    <input
+                      type="checkbox"
+                      checked={legalConsent}
+                      onChange={(e) => {
+                        setLegalConsent(e.target.checked);
+                        if (e.target.checked) setConsentError(false);
+                      }}
+                      className="mt-1 h-4 w-4 flex-shrink-0 accent-[var(--primary)]"
+                    />
+                    <span>
+                      I agree to the{' '}
+                      <Link href="/terms" target="_blank" className="underline hover:text-foreground">Terms of Service</Link>{' '}
+                      and{' '}
+                      <Link href="/refund-policy" target="_blank" className="underline hover:text-foreground">Refund Policy</Link>.
+                      I ask RustySpoons to deliver my digital items straight away and understand that I lose my
+                      14-day right to cancel once delivery starts.
+                    </span>
+                  </label>
+                  {consentError && (
+                    <p className="text-red-500 text-sm mt-2">Please tick the box to continue.</p>
+                  )}
+                </div>
 
                 {/* Submit Button */}
                 <button

@@ -5,6 +5,7 @@ import { useStore } from '@/hooks/use-api';
 import { FaFacebook, FaInstagram, FaYoutube, FaTwitch, FaDiscord, FaTiktok, FaSteam } from 'react-icons/fa';
 import { SiX } from 'react-icons/si';
 import type { Store } from '@/lib/schemas';
+import { CookieSettingsButton } from '@/components/legal/cookie-settings';
 
 interface FooterProps {
   initialStore?: Store | null;
@@ -92,7 +93,21 @@ export function Footer({ initialStore }: FooterProps) {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col gap-2 border-t border-[#1f1f25] pt-6 text-xs text-[#6e6e78] sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-12 border-t border-[#1f1f25] pt-6">
+          <nav aria-label="Legal" className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
+            <Link href="/terms" className="text-[#8b8b96] transition-colors hover:text-white">Terms of Service</Link>
+            <Link href="/privacy" className="text-[#8b8b96] transition-colors hover:text-white">Privacy Policy</Link>
+            <Link href="/refund-policy" className="text-[#8b8b96] transition-colors hover:text-white">Refund Policy</Link>
+            <CookieSettingsButton className="text-[#8b8b96] transition-colors hover:text-white" />
+          </nav>
+          <p className="mt-4 max-w-3xl text-xs leading-5 text-[#6e6e78]">
+            {title} is an independent Rust Console Edition community and is not affiliated with, endorsed by or connected to
+            Facepunch Studios, Double Eleven, Sony or Microsoft. All in-game items are digital, have no cash value and are
+            non-transferable. Your statutory rights under UK consumer law are not affected.
+          </p>
+        </div>
+
+        <div className="mt-6 flex flex-col gap-2 text-xs text-[#6e6e78] sm:flex-row sm:items-center sm:justify-between">
           <p>&copy; {currentYear} {title}. All rights reserved.</p>
           <p>
             Payments powered by Tip4Serv ·{' '}
