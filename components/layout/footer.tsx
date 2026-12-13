@@ -75,6 +75,8 @@ export function Footer({ initialStore }: FooterProps) {
             <div className="mt-4 flex flex-col gap-2.5">
               <Link href="/christmas-showdown" className={linkClass}>Christmas Showdown</Link>
               <Link href="/prize-spins" className={linkClass}>Prize Spins</Link>
+              <Link href="/rules" className={linkClass}>Server Rules</Link>
+              <Link href="/faq" className={linkClass}>FAQ</Link>
               <a href="https://discord.gg/rustyspoons" target="_blank" rel="noopener noreferrer" className={linkClass}>
                 Discord
               </a>

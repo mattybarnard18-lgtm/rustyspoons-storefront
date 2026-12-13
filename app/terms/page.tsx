@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/seo';
 import Link from 'next/link';
 import { LegalPage, LegalSection, SUPPORT_DISCORD } from '@/components/legal/legal-page';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Terms of Service',
   description: 'The terms that apply to purchases, kits, Prize Spins and events on the RustySpoons Remastered store.',
-};
+  path: '/terms',
+});
 
 export default function TermsPage() {
   return (
