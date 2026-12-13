@@ -1,140 +1,523 @@
-
 'use client';
 
-import { useState } from 'react';
-import { Sparkles, Volume2, VolumeX, Minus, Plus, Lock, Trophy } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import Image from 'next/image';
+import { useQuery } from '@tanstack/react-query';
+import {
+  Sparkles,
+  Volume2,
+  VolumeX,
+  Minus,
+  Plus,
+  Lock,
+  Trophy,
+  Zap,
+  Infinity as InfinityIcon,
+  Ticket,
+  Play,
+  X,
+  Crown,
+  Loader2,
+} from 'lucide-react';
 
-const tiers = [
-  { id: 1, name: 'TIER 1', subtitle: 'MOST POPULAR', price: null },
-  { id: 2, name: 'TIER 2', subtitle: 'BEST VALUE', price: null },
-  { id: 3, name: 'TIER 3', subtitle: 'BEST REWARDS', price: null },
+type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
+
+type Prize = {
+  id: string;
+  name: string;
+  rarity: Rarity;
+  standardOdds: number;
+  boostedOdds: number;
+  tier: number;
+  kitType: 'lifetime' | 'one_time' | null;
+  productId: number | null;
+  image: string | null;
+};
+
+type PrizeSpinsResponse = {
+  enabled: boolean;
+  boostedSpinsPerWipe: number;
+  nextWipe: string | null;
+  prizes: Prize[];
+};
+
+const TIERS = [
+  { id: 1, name: 'Tier 1', subtitle: 'Most popular' },
+  { id: 2, name: 'Tier 2', subtitle: 'Best balance' },
+  { id: 3, name: 'Tier 3', subtitle: 'Best rewards' },
 ];
 
-const prizes = [
-  { name: 'KIT REWARD', rarity: 'UNCOMMON', icon: '🎒', colour: 'border-stone-500/40' },
-  { name: 'WEAPON KIT', rarity: 'RARE', icon: '🔫', colour: 'border-blue-500/40' },
-  { name: 'RESOURCE BUNDLE', rarity: 'UNCOMMON', icon: '⛏️', colour: 'border-stone-500/40' },
-  { name: 'PREMIUM KIT', rarity: 'EPIC', icon: '⚔️', colour: 'border-orange-500/60' },
-  { name: 'SULFUR BUNDLE', rarity: 'RARE', icon: '🪨', colour: 'border-blue-500/40' },
-  { name: 'ELITE KIT', rarity: 'LEGENDARY', icon: '👑', colour: 'border-yellow-500/60' },
-  { name: 'SUPPLY BUNDLE', rarity: 'EPIC', icon: '📦', colour: 'border-orange-500/60' },
-  { name: 'KIT REWARD', rarity: 'RARE', icon: '🎁', colour: 'border-blue-500/40' },
-];
+const RARITIES: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
+
+const RARITY_STYLE: Record<
+  Rarity,
+  { label: string; text: string; border: string; bar: string; glow: string; bg: string }
+> = {
+  common: {
+    label: 'Common',
+    text: 'text-stone-300',
+    border: 'border-stone-500/40',
+    bar: 'bg-stone-400',
+    glow: 'shadow-[0_0_30px_rgba(168,162,158,0.25)]',
+    bg: 'from-stone-500/10',
+  },
+  uncommon: {
+    label: 'Uncommon',
+    text: 'text-emerald-400',
+    border: 'border-emerald-500/40',
+    bar: 'bg-emerald-400',
+    glow: 'shadow-[0_0_30px_rgba(52,211,153,0.3)]',
+    bg: 'from-emerald-500/10',
+  },
+  rare: {
+    label: 'Rare',
+    text: 'text-sky-400',
+    border: 'border-sky-500/50',
+    bar: 'bg-sky-400',
+    glow: 'shadow-[0_0_30px_rgba(56,189,248,0.35)]',
+    bg: 'from-sky-500/10',
+  },
+  epic: {
+    label: 'Epic',
+    text: 'text-fuchsia-400',
+    border: 'border-fuchsia-500/50',
+    bar: 'bg-fuchsia-400',
+    glow: 'shadow-[0_0_35px_rgba(232,121,249,0.4)]',
+    bg: 'from-fuchsia-500/15',
+  },
+  legendary: {
+    label: 'Legendary',
+    text: 'text-amber-300',
+    border: 'border-amber-400/70',
+    bar: 'bg-amber-400',
+    glow: 'shadow-[0_0_45px_rgba(251,191,36,0.5)]',
+    bg: 'from-amber-500/20',
+  },
+};
+
+// Reel geometry
+const TILE = 150;
+const GAP = 12;
+const STEP = TILE + GAP;
+const REEL_LENGTH = 64;
+const WIN_INDEX = 54;
+const SPIN_MS = 6500;
+
+function kitLabel(prize: Prize) {
+  return prize.kitType === 'lifetime' ? 'Lifetime' : 'One-time';
+}
+
+function displayName(prize: Prize) {
+  return prize.name.replace(/\s*-\s*(LIFETIME|ONE-TIME)$/i, '').replace(/\s+/g, ' ').trim();
+}
+
+function formatOdds(value: number) {
+  return `${Number.isInteger(value) ? value : value.toFixed(1)}%`;
+}
+
+function pickWeighted(prizes: Prize[], key: 'standardOdds' | 'boostedOdds') {
+  const total = prizes.reduce((sum, p) => sum + p[key], 0);
+  let roll = Math.random() * total;
+  for (const prize of prizes) {
+    roll -= prize[key];
+    if (roll <= 0) return prize;
+  }
+  return prizes[prizes.length - 1];
+}
+
+function buildReel(prizes: Prize[], winner?: Prize) {
+  const reel: Prize[] = [];
+  if (!prizes.length) return reel;
+  for (let i = 0; i < REEL_LENGTH; i++) {
+    reel.push(prizes[Math.floor(Math.random() * prizes.length)]);
+  }
+  if (winner) reel[WIN_INDEX] = winner;
+  return reel;
+}
+
+function useCountdown(target: string | null) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(t);
+  }, []);
+  if (!target) return null;
+  const diff = Math.max(0, new Date(target).getTime() - now);
+  const days = Math.floor(diff / 86_400_000);
+  const hours = Math.floor((diff % 86_400_000) / 3_600_000);
+  const mins = Math.floor((diff % 3_600_000) / 60_000);
+  return `${days}d ${hours}h ${mins}m`;
+}
+
+function playWinSound(rarity: Rarity) {
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const ctx = new AudioCtx();
+    const notes =
+      rarity === 'legendary' || rarity === 'epic' ? [523, 659, 784, 1047] : [523, 659, 784];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.value = freq;
+      const start = ctx.currentTime + i * 0.11;
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.18, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.35);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.4);
+    });
+    setTimeout(() => ctx.close(), 1500);
+  } catch {
+    // Audio not available
+  }
+}
+
+function PrizeArt({ prize, size }: { prize: Prize; size: number }) {
+  if (prize.image) {
+    return (
+      <Image
+        src={prize.image}
+        alt=""
+        width={size}
+        height={size}
+        className="h-full w-full object-contain drop-shadow-[0_8px_16px_rgba(0,0,0,0.6)]"
+      />
+    );
+  }
+  return <Crown className={RARITY_STYLE[prize.rarity].text} size={size / 2} />;
+}
+
+function KitBadge({ prize }: { prize: Prize }) {
+  const lifetime = prize.kitType === 'lifetime';
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[8px] font-black uppercase tracking-wider ${
+        lifetime
+          ? 'bg-amber-400/15 text-amber-300 ring-1 ring-amber-400/40'
+          : 'bg-white/[0.06] text-white/60 ring-1 ring-white/10'
+      }`}
+    >
+      {lifetime ? <InfinityIcon size={10} /> : <Ticket size={10} />}
+      {kitLabel(prize)}
+    </span>
+  );
+}
+
+function ReelTile({ prize, highlight }: { prize: Prize; highlight?: boolean }) {
+  const style = RARITY_STYLE[prize.rarity];
+  return (
+    <div
+      style={{ width: TILE, minWidth: TILE }}
+      className={`relative flex h-[178px] flex-col overflow-hidden rounded-xl border bg-gradient-to-b ${style.bg} to-[#0b0908] ${style.border} transition-all duration-500 ${
+        highlight ? `scale-105 ${style.glow}` : ''
+      }`}
+    >
+      <div className="flex justify-end p-2">
+        <KitBadge prize={prize} />
+      </div>
+      <div className="relative mx-auto flex h-[78px] w-[96px] items-center justify-center">
+        <PrizeArt prize={prize} size={96} />
+      </div>
+      <div className="mt-auto px-2 pb-3 text-center">
+        <div className="truncate text-[11px] font-black uppercase text-white/90">
+          {displayName(prize)}
+        </div>
+        <div className={`mt-1 text-[9px] font-black uppercase tracking-[0.2em] ${style.text}`}>
+          {style.label}
+        </div>
+      </div>
+      <div className={`absolute inset-x-0 bottom-0 h-1 ${style.bar}`} />
+    </div>
+  );
+}
 
 export default function PrizeSpinsPage() {
   const [selectedTier, setSelectedTier] = useState(2);
   const [quantity, setQuantity] = useState(1);
   const [sound, setSound] = useState(true);
+  const [oddsView, setOddsView] = useState<'standard' | 'boosted'>('boosted');
+  const [spinReel, setSpinReel] = useState<{
+    items: Prize[];
+    index: number;
+    jitter: number;
+    animating: boolean;
+  } | null>(null);
+  const [viewportWidth, setViewportWidth] = useState(1200);
+  const [spinning, setSpinning] = useState(false);
+  const [winner, setWinner] = useState<Prize | null>(null);
+  const [showResult, setShowResult] = useState(false);
+  const [history, setHistory] = useState<{ prize: Prize; at: number; boosted: boolean }[]>([]);
+  const [demoSpinsThisWipe, setDemoSpinsThisWipe] = useState(0);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const { data, isLoading, isError } = useQuery<PrizeSpinsResponse>({
+    queryKey: ['prize-spins'],
+    queryFn: async () => {
+      const res = await fetch('/api/prize-spins');
+      if (!res.ok) throw new Error('Failed to load prize spins');
+      return res.json();
+    },
+    staleTime: 1000 * 60 * 5,
+  });
+
+  const tierPrizes = useMemo(
+    () => (data?.prizes ?? []).filter((p) => p.tier === selectedTier),
+    [data, selectedTier]
+  );
+
+  const boostedLimit = data?.boostedSpinsPerWipe ?? 2;
+  const countdown = useCountdown(data?.nextWipe ?? null);
+
+  const idleReel = useMemo(() => buildReel(tierPrizes), [tierPrizes]);
+  const reel = spinReel?.items ?? idleReel;
+  const offset =
+    (spinReel?.index ?? 8) * STEP + TILE / 2 - viewportWidth / 2 + (spinReel?.jitter ?? 0);
+  const animating = spinReel?.animating ?? false;
+
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) => setViewportWidth(entry.contentRect.width));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => () => {
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+  }, []);
+
+  const selectTier = (id: number) => {
+    if (spinning || id === selectedTier) return;
+    setSpinReel(null);
+    setWinner(null);
+    setShowResult(false);
+    setSelectedTier(id);
+  };
+
+  const spin = () => {
+    if (spinning || !tierPrizes.length) return;
+    const boosted = demoSpinsThisWipe < boostedLimit;
+    const prize = pickWeighted(tierPrizes, boosted ? 'boostedOdds' : 'standardOdds');
+
+    // Snap back to the start without animation, then spin to the winner
+    setWinner(null);
+    setShowResult(false);
+    setSpinReel({ items: buildReel(tierPrizes, prize), index: 8, jitter: 0, animating: false });
+    setSpinning(true);
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const jitter = (Math.random() - 0.5) * (TILE * 0.7);
+        setSpinReel((current) =>
+          current ? { ...current, index: WIN_INDEX, jitter, animating: true } : current
+        );
+      });
+    });
+
+    timeoutRef.current = setTimeout(() => {
+      setSpinning(false);
+      setWinner(prize);
+      setShowResult(true);
+      setDemoSpinsThisWipe((n) => n + 1);
+      setHistory((h) => [{ prize, at: Date.now(), boosted }, ...h].slice(0, 10));
+      if (sound) playWinSound(prize.rarity);
+    }, SPIN_MS + 100);
+  };
+
+  const rarityTotals = useMemo(
+    () =>
+      RARITIES.map((rarity) => {
+        const items = tierPrizes.filter((p) => p.rarity === rarity);
+        return {
+          rarity,
+          standard: items.reduce((s, p) => s + p.standardOdds, 0),
+          boosted: items.reduce((s, p) => s + p.boostedOdds, 0),
+          count: items.length,
+        };
+      }).filter((r) => r.count > 0),
+    [tierPrizes]
+  );
+
+  const sortedPrizes = useMemo(
+    () =>
+      [...tierPrizes].sort(
+        (a, b) => RARITIES.indexOf(b.rarity) - RARITIES.indexOf(a.rarity)
+      ),
+    [tierPrizes]
+  );
+
+  const topPrize = (tier: number) =>
+    (data?.prizes ?? []).filter((p) => p.tier === tier && p.rarity === 'legendary');
+
+  const lifetimeCount = tierPrizes.filter((p) => p.kitType === 'lifetime').length;
 
   return (
     <main className="min-h-screen overflow-hidden bg-[#090807] text-white">
-      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_50%_15%,rgba(180,83,9,0.15),transparent_55%)]" />
+      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_50%_10%,rgba(234,88,12,0.18),transparent_55%)]" />
+      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_80%_90%,rgba(251,191,36,0.06),transparent_50%)]" />
 
-      <div className="relative mx-auto max-w-[1600px] px-4 pb-20 pt-12 sm:px-8">
-
-        <header className="mb-8 text-center">
-          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-orange-500/20 bg-orange-500/[0.07] px-4 py-2 text-[10px] font-black uppercase tracking-[0.3em] text-orange-400">
+      <div className="relative mx-auto max-w-[1600px] px-4 pb-24 pt-12 sm:px-8">
+        {/* Header */}
+        <header className="mb-10 text-center">
+          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-orange-500/20 bg-orange-500/[0.07] px-4 py-2 text-[10px] font-black uppercase tracking-[0.3em] text-orange-400">
             <Sparkles size={14} />
             RustySpoons Rewards
           </div>
-
-          <h1 className="text-4xl font-black uppercase tracking-tight sm:text-6xl">
-            Prize <span className="text-orange-500">Spins</span>
+          <h1 className="text-5xl font-black uppercase tracking-tight sm:text-7xl">
+            Prize <span className="bg-gradient-to-r from-orange-400 to-amber-300 bg-clip-text text-transparent">Spins</span>
           </h1>
-
-          <p className="mt-3 text-sm font-black uppercase tracking-[0.3em] text-orange-300">
-            Every spin wins
+          <p className="mt-4 text-sm font-black uppercase tracking-[0.35em] text-orange-300">
+            Every spin wins an Elitekit
           </p>
-          <p className="mt-3 text-sm text-white/45">
-            Choose your tier and discover the rewards.
+          <p className="mx-auto mt-3 max-w-xl text-sm text-white/50">
+            Spin for Elitekits and VIP. Hit a one-time kit for this wipe, or land a{' '}
+            <span className="font-bold text-amber-300">lifetime</span> kit you keep forever.
           </p>
         </header>
 
-        <section className="mx-auto mb-7 grid max-w-4xl grid-cols-3 gap-2 sm:gap-3">
-          {tiers.map((tier) => (
-            <button
-              key={tier.id}
-              onClick={() => setSelectedTier(tier.id)}
-              className={`rounded-xl border px-2 py-5 transition-all duration-200 sm:py-6 ${
-                selectedTier === tier.id
-                  ? 'border-orange-400 bg-gradient-to-br from-orange-500/25 to-amber-900/20 shadow-[0_0_25px_rgba(234,88,12,0.12)]'
-                  : 'border-white/10 bg-[#100e0c] hover:border-orange-500/40'
-              }`}
-            >
-              <div className="text-sm font-black sm:text-lg">{tier.name}</div>
-              <div className="mt-2 text-[9px] font-black tracking-wider text-orange-300 sm:text-[10px]">
-                {tier.subtitle}
-              </div>
-              {selectedTier === tier.id && (
-                <div className="mx-auto mt-3 h-0.5 w-10 rounded-full bg-orange-400" />
-              )}
-            </button>
-          ))}
+        {/* Tier selector */}
+        <section className="mx-auto mb-8 grid max-w-5xl grid-cols-3 gap-2 sm:gap-4">
+          {TIERS.map((tier) => {
+            const active = selectedTier === tier.id;
+            const tops = topPrize(tier.id);
+            return (
+              <button
+                key={tier.id}
+                onClick={() => selectTier(tier.id)}
+                disabled={spinning}
+                className={`group relative overflow-hidden rounded-2xl border px-2 py-5 text-center transition-all duration-200 disabled:cursor-not-allowed sm:px-5 sm:py-6 ${
+                  active
+                    ? 'border-orange-400 bg-gradient-to-br from-orange-500/25 via-amber-900/10 to-transparent shadow-[0_0_35px_rgba(234,88,12,0.18)]'
+                    : 'border-white/10 bg-[#100e0c] hover:border-orange-500/40'
+                }`}
+              >
+                <div className="text-base font-black uppercase sm:text-xl">{tier.name}</div>
+                <div className="mt-1.5 text-[9px] font-black uppercase tracking-widest text-orange-300 sm:text-[10px]">
+                  {tier.subtitle}
+                </div>
+                {tops.length > 0 && (
+                  <div className="mt-3 hidden text-[10px] text-white/45 sm:block">
+                    Top prizes:{' '}
+                    <span className="font-bold text-amber-300">
+                      {tops.map((p) => `${displayName(p)} (${kitLabel(p)})`).join(' · ')}
+                    </span>
+                  </div>
+                )}
+                {active && <div className="mx-auto mt-3 h-0.5 w-12 rounded-full bg-orange-400" />}
+              </button>
+            );
+          })}
         </section>
 
-        <section className="relative mx-auto max-w-[1500px] overflow-hidden rounded-2xl border border-orange-500/20 bg-[#0d0b09] p-3 shadow-[0_20px_80px_rgba(0,0,0,0.5)] sm:p-6">
+        {/* Odds status */}
+        <div className="mx-auto mb-4 flex max-w-[1500px] flex-wrap items-center justify-center gap-2 text-[10px] font-black uppercase tracking-widest">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 ring-1 ${
+              demoSpinsThisWipe < boostedLimit
+                ? 'bg-amber-400/10 text-amber-300 ring-amber-400/40'
+                : 'bg-white/[0.04] text-white/50 ring-white/10'
+            }`}
+          >
+            <Zap size={12} />
+            {demoSpinsThisWipe < boostedLimit
+              ? `Boosted odds · ${boostedLimit - demoSpinsThisWipe} of ${boostedLimit} left this wipe`
+              : 'Standard odds'}
+          </span>
+          {countdown && (
+            <span className="rounded-full bg-white/[0.04] px-3 py-1.5 text-white/50 ring-1 ring-white/10">
+              Next wipe in {countdown}
+            </span>
+          )}
+          {tierPrizes.length > 0 && (
+            <span className="rounded-full bg-white/[0.04] px-3 py-1.5 text-white/50 ring-1 ring-white/10">
+              {tierPrizes.length} prizes · {lifetimeCount} lifetime
+            </span>
+          )}
+        </div>
+
+        {/* Reel */}
+        <section className="relative mx-auto max-w-[1500px] overflow-hidden rounded-2xl border border-orange-500/20 bg-[#0d0b09] shadow-[0_20px_80px_rgba(0,0,0,0.55)]">
           <button
             onClick={() => setSound(!sound)}
-            aria-label="Toggle sound"
-            className="absolute right-4 top-4 z-20 rounded-lg border border-white/10 bg-black/70 p-3 text-white/70 hover:text-orange-400"
+            aria-label={sound ? 'Mute sound' : 'Turn sound on'}
+            className="absolute right-3 top-3 z-30 rounded-lg border border-white/10 bg-black/70 p-2.5 text-white/70 transition hover:text-orange-400"
           >
-            {sound ? <Volume2 size={18} /> : <VolumeX size={18} />}
+            {sound ? <Volume2 size={16} /> : <VolumeX size={16} />}
           </button>
 
-          <div className="pointer-events-none absolute bottom-0 left-1/2 top-0 z-10 w-px -translate-x-1/2 bg-orange-400/80 shadow-[0_0_15px_3px_rgba(249,115,22,0.5)]" />
-          <div className="pointer-events-none absolute left-1/2 top-0 z-20 -translate-x-1/2 border-x-[12px] border-t-[15px] border-x-transparent border-t-orange-400" />
-          <div className="pointer-events-none absolute bottom-0 left-1/2 z-20 -translate-x-1/2 border-x-[12px] border-b-[15px] border-x-transparent border-b-orange-400" />
+          {/* Centre marker */}
+          <div className="pointer-events-none absolute bottom-0 left-1/2 top-0 z-20 w-0.5 -translate-x-1/2 bg-orange-400/90 shadow-[0_0_18px_4px_rgba(249,115,22,0.55)]" />
+          <div className="pointer-events-none absolute left-1/2 top-0 z-20 -translate-x-1/2 border-x-[13px] border-t-[16px] border-x-transparent border-t-orange-400" />
+          <div className="pointer-events-none absolute bottom-0 left-1/2 z-20 -translate-x-1/2 border-x-[13px] border-b-[16px] border-x-transparent border-b-orange-400" />
 
-          <div className="grid grid-cols-2 gap-3 py-7 sm:grid-cols-4 lg:grid-cols-8">
-            {prizes.map((prize, index) => (
-              <div
-                key={`${prize.name}-${index}`}
-                className={`flex min-h-[150px] flex-col justify-between rounded-xl border ${prize.colour} bg-gradient-to-b from-[#1b1712] to-[#0b0908] p-3 transition-transform hover:-translate-y-1`}
-              >
-                <div className="flex flex-1 items-center justify-center text-4xl">
-                  {prize.icon}
-                </div>
-                <div className="text-center">
-                  <div className="text-[10px] font-black text-white/90">
-                    {prize.name}
-                  </div>
-                  <div className="mt-2 text-[9px] font-black tracking-wider text-orange-400">
-                    {prize.rarity}
-                  </div>
-                </div>
+          {/* Edge fades */}
+          <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-24 bg-gradient-to-r from-[#0d0b09] to-transparent sm:w-48" />
+          <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-24 bg-gradient-to-l from-[#0d0b09] to-transparent sm:w-48" />
+
+          <div ref={viewportRef} className="relative h-[230px] overflow-hidden">
+            {isLoading && (
+              <div className="flex h-full items-center justify-center gap-2 text-sm text-white/40">
+                <Loader2 className="animate-spin" size={18} /> Loading prizes…
               </div>
-            ))}
+            )}
+            {isError && (
+              <div className="flex h-full items-center justify-center text-sm text-white/40">
+                Prizes couldn&apos;t be loaded. Please refresh the page.
+              </div>
+            )}
+            {reel.length > 0 && (
+              <div
+                className="absolute left-0 top-1/2 flex -translate-y-1/2"
+                style={{
+                  gap: GAP,
+                  transform: `translate3d(${-offset}px, -50%, 0)`,
+                  transition: animating
+                    ? `transform ${SPIN_MS}ms cubic-bezier(0.08, 0.6, 0.12, 1)`
+                    : 'none',
+                }}
+              >
+                {reel.map((prize, i) => (
+                  <ReelTile
+                    key={`${prize.id}-${i}`}
+                    prize={prize}
+                    highlight={!spinning && winner !== null && spinReel !== null && i === WIN_INDEX}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         </section>
 
-        <p className="mt-5 text-center text-[10px] font-black uppercase tracking-[0.2em] text-white/35">
-          Prize pool preview · Rewards and odds to be configured
-        </p>
-
+        {/* Controls */}
         <section className="mx-auto mt-8 flex max-w-md flex-col items-center">
           <p className="mb-4 text-xs font-black uppercase tracking-widest text-white/45">
-            Choose spin quantity
+            Choose a tier, then spin
           </p>
 
           <div className="flex items-center gap-7">
             <button
               onClick={() => setQuantity(Math.max(1, quantity - 1))}
               disabled={quantity <= 1}
+              aria-label="Fewer spins"
               className="rounded-xl border border-white/10 bg-white/[0.04] p-3 text-white transition hover:border-orange-500/50 disabled:opacity-30"
             >
               <Minus size={18} />
             </button>
-
             <div className="min-w-16 text-center">
               <div className="text-3xl font-black">{quantity}</div>
               <div className="mt-1 text-[9px] font-bold uppercase tracking-widest text-white/40">
-                Spins
+                {quantity === 1 ? 'Spin' : 'Spins'}
               </div>
             </div>
-
             <button
               onClick={() => setQuantity(Math.min(20, quantity + 1))}
               disabled={quantity >= 20}
+              aria-label="More spins"
               className="rounded-xl border border-orange-500/30 bg-orange-500/10 p-3 text-orange-400 transition hover:bg-orange-500/20 disabled:opacity-30"
             >
               <Plus size={18} />
@@ -143,30 +526,190 @@ export default function PrizeSpinsPage() {
 
           <button
             disabled
-            className="mt-7 flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-orange-400/40 bg-gradient-to-r from-orange-600 to-amber-600 px-6 py-4 text-sm font-black uppercase tracking-wider text-white opacity-70 shadow-[0_0_30px_rgba(234,88,12,0.15)]"
+            className="mt-7 flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-orange-400/40 bg-gradient-to-r from-orange-600 to-amber-600 px-6 py-4 text-sm font-black uppercase tracking-wider text-white opacity-60"
           >
             <Lock size={16} />
-            Checkout coming soon
+            Buy {quantity} {quantity === 1 ? 'spin' : 'spins'} · Coming soon
           </button>
 
-          <p className="mt-3 text-xs text-white/35">
-            Tip4Serv checkout will be connected here.
+          <button
+            onClick={spin}
+            disabled={spinning || !tierPrizes.length}
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-6 py-3.5 text-xs font-black uppercase tracking-wider text-white/85 transition hover:border-orange-400/60 hover:text-orange-300 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {spinning ? <Loader2 className="animate-spin" size={15} /> : <Play size={15} />}
+            {spinning ? 'Spinning…' : 'Try a free demo spin'}
+          </button>
+          <p className="mt-3 text-center text-[11px] text-white/35">
+            Demo spins are just for fun and don&apos;t award prizes.
           </p>
         </section>
 
-        <section className="mx-auto mt-12 max-w-4xl rounded-2xl border border-white/10 bg-[#100e0c]/90 p-6">
-          <div className="flex items-center gap-3">
-            <Trophy className="text-orange-400" size={19} />
-            <h2 className="text-sm font-black uppercase tracking-wide">
-              Your Recent Spins
-            </h2>
+        {/* Odds */}
+        <section className="mx-auto mt-14 grid max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+          <div className="rounded-2xl border border-white/10 bg-[#100e0c]/90 p-6">
+            <h2 className="text-sm font-black uppercase tracking-wide">Odds by rarity</h2>
+            <p className="mt-2 text-xs text-white/45">
+              Your first {boostedLimit} paid spins each wipe use{' '}
+              <span className="font-bold text-amber-300">Boosted</span> odds. After that,
+              spins use Standard odds. The schedule is locked before every spin.
+            </p>
+            <table className="mt-5 w-full text-sm">
+              <thead>
+                <tr className="text-[10px] uppercase tracking-widest text-white/40">
+                  <th className="pb-3 text-left font-black">Rarity</th>
+                  <th className="pb-3 text-right font-black">Standard</th>
+                  <th className="pb-3 text-right font-black text-amber-300">Boosted</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rarityTotals.map((r) => (
+                  <tr key={r.rarity} className="border-t border-white/[0.06]">
+                    <td className="py-3">
+                      <span className={`inline-flex items-center gap-2 font-black uppercase text-xs ${RARITY_STYLE[r.rarity].text}`}>
+                        <span className={`h-2 w-2 rounded-full ${RARITY_STYLE[r.rarity].bar}`} />
+                        {RARITY_STYLE[r.rarity].label}
+                      </span>
+                    </td>
+                    <td className="py-3 text-right text-white/70">{formatOdds(r.standard)}</td>
+                    <td className="py-3 text-right font-black text-white">{formatOdds(r.boosted)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-          <div className="mt-6 border-t border-white/[0.06] pt-5 text-center text-sm text-white/35">
-            Sign in to view your spin history and rewards.
+
+          <div className="rounded-2xl border border-white/10 bg-[#100e0c]/90 p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-sm font-black uppercase tracking-wide">
+                {TIERS.find((t) => t.id === selectedTier)?.name} prizes
+              </h2>
+              <div className="flex rounded-lg border border-white/10 p-0.5 text-[10px] font-black uppercase tracking-widest">
+                {(['standard', 'boosted'] as const).map((view) => (
+                  <button
+                    key={view}
+                    onClick={() => setOddsView(view)}
+                    className={`rounded-md px-3 py-1.5 transition ${
+                      oddsView === view ? 'bg-orange-500/20 text-orange-300' : 'text-white/45 hover:text-white'
+                    }`}
+                  >
+                    {view}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="mt-5 grid gap-2 sm:grid-cols-2">
+              {sortedPrizes.map((prize) => {
+                const style = RARITY_STYLE[prize.rarity];
+                return (
+                  <div
+                    key={prize.id}
+                    className={`flex items-center gap-3 rounded-xl border ${style.border} bg-gradient-to-r ${style.bg} to-transparent p-2.5`}
+                  >
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center">
+                      <PrizeArt prize={prize} size={48} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-xs font-black uppercase">{displayName(prize)}</div>
+                      <div className="mt-1 flex items-center gap-2">
+                        <KitBadge prize={prize} />
+                        <span className={`text-[9px] font-black uppercase tracking-wider ${style.text}`}>
+                          {style.label}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="text-right text-sm font-black tabular-nums">
+                      {formatOdds(oddsView === 'boosted' ? prize.boostedOdds : prize.standardOdds)}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <p className="mt-4 text-[11px] text-white/35">
+              Lifetime kits stay on your account forever. One-time kits are a single claim of that
+              Elitekit. Kit contents match the store listing.
+            </p>
           </div>
         </section>
 
+        {/* History */}
+        <section className="mx-auto mt-6 max-w-6xl rounded-2xl border border-white/10 bg-[#100e0c]/90 p-6">
+          <div className="flex items-center gap-3">
+            <Trophy className="text-orange-400" size={19} />
+            <h2 className="text-sm font-black uppercase tracking-wide">Your recent spins</h2>
+          </div>
+          {history.length === 0 ? (
+            <div className="mt-6 border-t border-white/[0.06] pt-5 text-center text-sm text-white/35">
+              No spins yet. Your results show up here.
+            </div>
+          ) : (
+            <ul className="mt-5 divide-y divide-white/[0.06] border-t border-white/[0.06]">
+              {history.map((h) => (
+                <li key={h.at} className="flex items-center gap-3 py-3">
+                  <div className="flex h-10 w-10 items-center justify-center">
+                    <PrizeArt prize={h.prize} size={40} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-xs font-black uppercase">{displayName(h.prize)}</div>
+                    <div className="mt-1 flex items-center gap-2">
+                      <KitBadge prize={h.prize} />
+                      <span className={`text-[9px] font-black uppercase ${RARITY_STYLE[h.prize.rarity].text}`}>
+                        {RARITY_STYLE[h.prize.rarity].label}
+                      </span>
+                    </div>
+                  </div>
+                  <span className="text-[10px] font-black uppercase tracking-widest text-white/35">
+                    Demo · {h.boosted ? 'Boosted' : 'Standard'}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
+
+      {/* Result modal */}
+      {showResult && winner && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          onClick={() => setShowResult(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`relative w-full max-w-sm overflow-hidden rounded-2xl border ${RARITY_STYLE[winner.rarity].border} bg-gradient-to-b ${RARITY_STYLE[winner.rarity].bg} to-[#0d0b09] p-8 text-center ${RARITY_STYLE[winner.rarity].glow}`}
+          >
+            <button
+              onClick={() => setShowResult(false)}
+              aria-label="Close"
+              className="absolute right-3 top-3 rounded-lg p-2 text-white/50 hover:text-white"
+            >
+              <X size={18} />
+            </button>
+            <div className={`text-[10px] font-black uppercase tracking-[0.3em] ${RARITY_STYLE[winner.rarity].text}`}>
+              {RARITY_STYLE[winner.rarity].label} drop
+            </div>
+            <div className="mx-auto my-5 flex h-36 w-36 items-center justify-center">
+              <PrizeArt prize={winner} size={144} />
+            </div>
+            <div className="text-2xl font-black uppercase">{displayName(winner)}</div>
+            <div className="mt-3 flex justify-center">
+              <KitBadge prize={winner} />
+            </div>
+            <p className="mt-5 text-xs text-white/45">
+              This was a demo spin, so no prize was awarded.
+            </p>
+            <button
+              onClick={() => {
+                setShowResult(false);
+                spin();
+              }}
+              className="mt-6 w-full rounded-xl bg-gradient-to-r from-orange-600 to-amber-600 px-6 py-3 text-xs font-black uppercase tracking-wider"
+            >
+              Spin again
+            </button>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
