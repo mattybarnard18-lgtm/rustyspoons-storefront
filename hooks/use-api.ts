@@ -63,7 +63,7 @@ export function useProducts(params?: {
   details?: boolean; 
   onlyEnabled?: boolean;
   category?: number;
-}) {
+}, options?: { enabled?: boolean }) {
   const queryString = new URLSearchParams();
   if (params?.page) queryString.set('page', params.page.toString());
   if (params?.maxPage) queryString.set('max_page', params.maxPage.toString());
@@ -77,6 +77,7 @@ export function useProducts(params?: {
     queryKey: ['store', 'products', params],
     queryFn: () => fetchAPI(`/store/products${query ? `?${query}` : ''}`),
     placeholderData: (previousData) => previousData,
+    enabled: options?.enabled ?? true,
   });
 }
 

@@ -1,9 +1,9 @@
-
 'use client';
 
 import { useProducts, useCategories } from '@/hooks/use-api';
 import { useCart } from '@/hooks/use-cart';
 import { ProductCard } from '@/components/product/product-card';
+import type { Category } from '@/lib/schemas';
 import {
   Package,
   AlertCircle,
@@ -13,15 +13,37 @@ import {
   X,
   ArrowUpDown,
   ChevronDown,
-  LayoutGrid,
   CornerDownRight,
   ShieldCheck,
   Zap,
+  Crown,
+  Repeat,
+  Boxes,
+  Layers,
+  Trophy,
+  Headphones,
+  type LucideIcon,
 } from 'lucide-react';
 import Image from 'next/image';
 import { useState, useEffect, useRef, useCallback } from 'react';
 
 type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'newest';
+
+// The category shoppers land on when they open the store.
+const DEFAULT_CATEGORY_SLUG = 'lifetime-elitekits';
+
+// Icon and short tagline for each store category, matched on its name.
+function categoryMeta(category: Category): { icon: LucideIcon; tagline: string } {
+  const key = `${category.slug} ${category.name}`.toLowerCase();
+  if (key.includes('lifetime')) return { icon: Crown, tagline: 'Pay once, keep forever' };
+  if (key.includes('subscription')) return { icon: Repeat, tagline: 'Monthly perks' };
+  if (key.includes('bundle')) return { icon: Layers, tagline: 'Best value packs' };
+  if (key.includes('item')) return { icon: Boxes, tagline: 'Loot & supplies' };
+  if (key.includes('competition') || key.includes('£')) return { icon: Trophy, tagline: 'Win real prizes' };
+  return { icon: Package, tagline: 'Browse items' };
+}
+
+const cleanText = (html: string) => html.replace(/<[^>]*>/g, '').trim();
 
 export default function ShopPage() {
   const cart = useCart();
@@ -47,31 +69,61 @@ export default function ShopPage() {
 
   const { data: categories, error: categoriesError } = useCategories();
 
+  const categoryList = categories?.categories ?? [];
+  const topCategories = categoryList.filter(
+    (category) =>
+      !category.hide &&
+      (category.parent_id === undefined ||
+        category.parent_id === null ||
+        category.parent_id === category.id)
+  );
+
+  // Pick the starting category once categories arrive: the one in the URL
+  // (?category=slug), otherwise Lifetime Elitekits, otherwise the first one.
+  useEffect(() => {
+    if (selectedCategory !== null || topCategories.length === 0) return;
+
+    const urlSlug = new URLSearchParams(window.location.search).get('category');
+    const initial =
+      categoryList.find((c) => urlSlug && c.slug === urlSlug && !c.hide) ??
+      topCategories.find((c) => c.slug === DEFAULT_CATEGORY_SLUG) ??
+      topCategories[0];
+
+    setSelectedCategory(initial.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [categories]);
+
+  const selectCategory = (category: Category) => {
+    setSelectedCategory(category.id);
+    setSearchQuery('');
+    const url = new URL(window.location.href);
+    url.searchParams.set('category', category.slug);
+    window.history.replaceState(null, '', url.toString());
+  };
+
+  // Wait for a category before loading products. If categories can't be
+  // loaded (or there are none), fall back to every product.
+  const categoriesSettled =
+    Boolean(categoriesError) || (categories !== undefined && topCategories.length === 0);
+  const ready = selectedCategory !== null || categoriesSettled;
+
   const {
     data: products,
-    isLoading,
+    isFetching,
+    isPlaceholderData,
     error: productsError,
     refetch,
-  } = useProducts({
-    page: currentPage,
-    maxPage: 50,
-    onlyEnabled: true,
-    category: selectedCategory ?? undefined,
-  });
+  } = useProducts(
+    {
+      page: currentPage,
+      maxPage: 50,
+      onlyEnabled: true,
+      category: selectedCategory ?? undefined,
+    },
+    { enabled: ready }
+  );
 
-  const categoriesByParent = categories?.categories.reduce((acc, category) => {
-    const parentId = category.parent_id ?? 0;
-
-    if (!acc[parentId]) {
-      acc[parentId] = [];
-    }
-
-    acc[parentId].push(category);
-
-    return acc;
-  }, {} as Record<number, typeof categories.categories>);
-
-  const selectedCategoryData = categories?.categories.find(
+  const selectedCategoryData = categoryList.find(
     (category) => category.id === selectedCategory
   );
 
@@ -90,7 +142,7 @@ export default function ShopPage() {
 
   // Append products as pages load
   useEffect(() => {
-    if (isLoading || productsError || !products?.products) {
+    if (isFetching || isPlaceholderData || productsError || !products?.products) {
       return;
     }
 
@@ -137,7 +189,8 @@ export default function ShopPage() {
 
     setHasMore(products.products.length === 50);
   }, [
-    isLoading,
+    isFetching,
+    isPlaceholderData,
     productsError,
     products?.products,
     currentPage,
@@ -146,20 +199,20 @@ export default function ShopPage() {
 
   // Load next page
   const handleLoadMore = useCallback(() => {
-    if (!isLoading && !productsError && hasMore) {
+    if (!isFetching && !productsError && hasMore) {
       setCurrentPage((previous) => previous + 1);
     }
-  }, [isLoading, productsError, hasMore]);
+  }, [isFetching, productsError, hasMore]);
 
   // Infinite scroll
   useEffect(() => {
-    if (allProducts.length === 0 || !hasMore || isLoading) {
+    if (allProducts.length === 0 || !hasMore || isFetching) {
       return;
     }
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0].isIntersecting && !isLoading && hasMore) {
+        if (entries[0].isIntersecting && !isFetching && hasMore) {
           handleLoadMore();
         }
       },
@@ -180,22 +233,17 @@ export default function ShopPage() {
         observer.unobserve(currentTarget);
       }
     };
-  }, [allProducts.length, isLoading, hasMore, handleLoadMore]);
+  }, [allProducts.length, isFetching, hasMore, handleLoadMore]);
 
-  // Category navigation: top-level pills plus a row of sub-categories
-  const categoryList = categories?.categories ?? [];
-  const topCategories = (categoriesByParent?.[0] ?? []).filter(
-    (category) => !category.hide
-  );
-
+  // Top-level category of the current selection
   const activeTopId = (() => {
     if (selectedCategory === null) return null;
     let current = categoryList.find((c) => c.id === selectedCategory);
     const seen = new Set<number>();
-    while (current && current.parent_id !== undefined && !seen.has(current.id)) {
+    while (current && current.parent_id !== undefined && current.parent_id !== null && !seen.has(current.id)) {
       seen.add(current.id);
       const parent = categoryList.find((c) => c.id === current!.parent_id);
-      if (!parent) break;
+      if (!parent || parent.id === current.id) break;
       current = parent;
     }
     return current?.id ?? selectedCategory;
@@ -203,29 +251,18 @@ export default function ShopPage() {
 
   const activeTop = categoryList.find((c) => c.id === activeTopId);
 
-  // Children of the selected category, or its siblings when it has none.
-  // Only explicit parent links count (a top-level category can have id 0).
-  const childrenOf = (id: number) =>
-    categoryList.filter(
-      (c) => c.parent_id !== undefined && c.parent_id === id && c.id !== id && !c.hide
-    );
-
-  const subCategories = (() => {
-    if (activeTopId === null || !selectedCategoryData) {
-      return [];
-    }
-    const own = childrenOf(selectedCategoryData.id);
-    if (own.length) {
-      return selectedCategoryData.id === activeTopId
-        ? own
-        : [selectedCategoryData, ...own];
-    }
-    const parentId = selectedCategoryData.parent_id;
-    if (parentId !== undefined && parentId !== selectedCategoryData.id) {
-      return childrenOf(parentId);
-    }
-    return [];
-  })();
+  // Sub-categories of the active top-level category
+  const subCategories =
+    activeTopId === null
+      ? []
+      : categoryList.filter(
+          (c) =>
+            c.parent_id !== undefined &&
+            c.parent_id !== null &&
+            c.parent_id === activeTopId &&
+            c.id !== activeTopId &&
+            !c.hide
+        );
 
   // Search + sort the loaded products
   const query = searchQuery.trim().toLowerCase();
@@ -258,12 +295,8 @@ export default function ShopPage() {
     })
     .map(({ product }) => product);
 
-  const pillClass = (active: boolean) =>
-    `inline-flex h-9 shrink-0 items-center gap-2 rounded-full border px-4 text-[13px] font-medium transition-colors ${
-      active
-        ? 'border-[var(--primary)] bg-[var(--primary)] text-[#120a07]'
-        : 'border-[#1f1f25] bg-[#111114] text-[#a1a1aa] hover:border-[#2c2c34] hover:text-white'
-    }`;
+  const showSkeleton =
+    !ready || (allProducts.length === 0 && (isFetching || isPlaceholderData) && !productsError);
 
   const subPillClass = (active: boolean) =>
     `inline-flex h-8 shrink-0 items-center rounded-full border px-3.5 text-xs font-medium transition-colors ${
@@ -272,155 +305,164 @@ export default function ShopPage() {
         : 'border-[#1f1f25] text-[#8b8b96] hover:border-[#2c2c34] hover:text-white'
     }`;
 
-  const resetFilters = () => {
-    setSearchQuery('');
-    setSelectedCategory(null);
-  };
+  const headerCategory = selectedCategoryData ?? activeTop;
+  const HeaderIcon = headerCategory ? categoryMeta(headerCategory).icon : Package;
 
   return (
     <div className="min-h-screen bg-[#0a0a0c] text-[#f4f4f5]">
-      {/* HEADER */}
+      {/* HERO */}
       <section className="relative overflow-hidden border-b border-[#1f1f25]">
-        <div className="grid-fade absolute inset-0" />
-        <div className="absolute left-1/2 top-0 h-[320px] w-[800px] -translate-x-1/2 rounded-full bg-[#ff6a3d]/[0.06] blur-[120px]" />
+        <Image
+          src="/rr1-lighthouse.webp"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-center opacity-35"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#0a0a0c]/40 via-[#0a0a0c]/75 to-[#0a0a0c]" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#0a0a0c] via-[#0a0a0c]/60 to-transparent" />
+        <div className="absolute -left-40 top-10 h-[360px] w-[560px] rounded-full bg-[#ff6a3d]/[0.10] blur-[120px]" />
 
-        <div className="relative mx-auto max-w-7xl px-4 pb-12 pt-20 sm:px-6 sm:pt-24 lg:px-8">
+        <div className="relative mx-auto max-w-7xl px-4 pb-10 pt-20 sm:px-6 sm:pt-28 lg:px-8">
           <p className="eyebrow">RR1 Store</p>
 
-          <div className="mt-4 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+          <div className="mt-4 flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
             <div>
-              <h1 className="font-display text-4xl font-extrabold uppercase sm:text-6xl">
-                The <span className="display-accent">store.</span>
+              <h1 className="font-display text-5xl font-extrabold uppercase leading-[0.95] sm:text-7xl">
+                Gear up.
+                <br />
+                <span className="display-accent">Raid harder.</span>
               </h1>
-              <p className="mt-4 max-w-lg text-sm leading-7 text-[#8b8b96]">
-                Kits, supplies and server packages, delivered straight to your
+              <p className="mt-5 max-w-lg text-sm leading-7 text-[#a1a1aa] sm:text-base">
+                Elite kits, supplies and bundles delivered straight to your
                 character. Every purchase helps keep RR1 running.
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-2">
-              <span className="chip">
-                <ShieldCheck className="h-3.5 w-3.5 text-[var(--primary)]" />
-                Secure checkout
-              </span>
-              <span className="chip">
-                <Zap className="h-3.5 w-3.5 text-[var(--primary)]" />
-                Instant delivery
-              </span>
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              {[
+                { icon: Zap, title: 'Instant', text: 'Delivered in-game' },
+                { icon: ShieldCheck, title: 'Secure', text: 'Protected checkout' },
+                { icon: Headphones, title: 'Support', text: 'Help on Discord' },
+              ].map(({ icon: Icon, title, text }) => (
+                <div
+                  key={title}
+                  className="rounded-xl border border-white/[0.08] bg-black/40 px-3 py-3 backdrop-blur-md sm:px-4"
+                >
+                  <Icon className="h-4 w-4 text-[var(--primary)]" />
+                  <p className="mt-2 text-sm font-semibold text-white">{title}</p>
+                  <p className="text-[11px] leading-4 text-[#8b8b96]">{text}</p>
+                </div>
+              ))}
             </div>
           </div>
+
+          {/* CATEGORY TILES */}
+          {topCategories.length > 0 && (
+            <nav
+              aria-label="Store categories"
+              className="-mx-4 mt-12 flex gap-3 overflow-x-auto px-4 pb-1 scrollbar-hide sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-5"
+            >
+              {topCategories.map((category) => {
+                const { icon: Icon, tagline } = categoryMeta(category);
+                const active = activeTopId === category.id;
+                return (
+                  <button
+                    key={category.id}
+                    onClick={() => selectCategory(category)}
+                    aria-pressed={active}
+                    className={`group relative flex min-w-[180px] shrink-0 items-center gap-3 overflow-hidden rounded-2xl border p-4 text-left transition-all duration-200 sm:min-w-0 ${
+                      active
+                        ? 'border-[var(--primary)]/70 bg-gradient-to-br from-[var(--primary)]/20 to-[#111114] shadow-[0_0_40px_-12px_var(--primary)]'
+                        : 'border-[#1f1f25] bg-[#111114]/80 backdrop-blur hover:-translate-y-0.5 hover:border-[#34343d] hover:bg-[#15151a]'
+                    }`}
+                  >
+                    <span
+                      className={`relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border transition-colors ${
+                        active
+                          ? 'border-[var(--primary)]/40 bg-[var(--primary)] text-[#120a07]'
+                          : 'border-[#26262d] bg-[#0d0d10] text-[var(--primary)] group-hover:border-[#34343d]'
+                      }`}
+                    >
+                      {category.image ? (
+                        <Image
+                          src={category.image}
+                          alt=""
+                          fill
+                          sizes="44px"
+                          className="object-cover"
+                        />
+                      ) : (
+                        <Icon className="h-5 w-5" />
+                      )}
+                    </span>
+                    <span className="min-w-0">
+                      <span
+                        className={`block truncate font-display text-sm font-extrabold uppercase ${
+                          active ? 'text-white' : 'text-[#e4e4e7]'
+                        }`}
+                      >
+                        {category.name}
+                      </span>
+                      <span className="mt-0.5 block truncate text-xs text-[#8b8b96]">
+                        {tagline}
+                      </span>
+                    </span>
+                    {active && (
+                      <span className="absolute inset-x-4 bottom-0 h-[2px] rounded-full bg-[var(--primary)]" />
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+          )}
         </div>
       </section>
 
       {/* TOOLBAR */}
       <div className="sticky top-16 z-30 border-b border-[#1f1f25] bg-[#0a0a0c]/85 backdrop-blur-xl">
-        <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col gap-3 md:flex-row md:items-center">
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6e6e78]" />
-              <input
-                type="search"
-                placeholder="Search kits, bundles and products…"
-                value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
-                aria-label="Search products"
-                className="h-11 w-full rounded-xl border border-[#1f1f25] bg-[#111114] pl-10 pr-10 text-sm text-white outline-none transition-colors placeholder:text-[#6e6e78] focus:border-[var(--primary)]/60"
-              />
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery('')}
-                  aria-label="Clear search"
-                  className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-[#6e6e78] hover:bg-white/5 hover:text-white"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              )}
-            </div>
-
-            <div className="flex items-center gap-3">
-              <div className="relative">
-                <ArrowUpDown className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6e6e78]" />
-                <select
-                  value={sortBy}
-                  onChange={(event) => setSortBy(event.target.value as SortOption)}
-                  aria-label="Sort products"
-                  className="h-11 cursor-pointer appearance-none rounded-xl border border-[#1f1f25] bg-[#111114] pl-10 pr-9 text-sm text-white outline-none transition-colors hover:border-[#2c2c34] focus:border-[var(--primary)]/60"
-                >
-                  <option value="featured">Featured</option>
-                  <option value="price-asc">Price: low to high</option>
-                  <option value="price-desc">Price: high to low</option>
-                  <option value="newest">Newest</option>
-                </select>
-                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6e6e78]" />
-              </div>
-
-              {!isLoading && !productsError && (
-                <span className="hidden whitespace-nowrap text-xs text-[#6e6e78] sm:inline">
-                  {filteredProducts.length}{' '}
-                  {filteredProducts.length === 1 ? 'item' : 'items'}
-                </span>
-              )}
-            </div>
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 md:flex-row md:items-center lg:px-8">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6e6e78]" />
+            <input
+              type="search"
+              placeholder={
+                headerCategory
+                  ? `Search ${cleanText(headerCategory.name).toLowerCase()}…`
+                  : 'Search kits, bundles and products…'
+              }
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              aria-label="Search products"
+              className="h-11 w-full rounded-xl border border-[#1f1f25] bg-[#111114] pl-10 pr-10 text-sm text-white outline-none transition-colors placeholder:text-[#6e6e78] focus:border-[var(--primary)]/60"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-[#6e6e78] hover:bg-white/5 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
           </div>
 
-          {/* Categories */}
-          {topCategories.length > 0 && (
-            <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 scrollbar-hide sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
-              <button
-                onClick={() => setSelectedCategory(null)}
-                aria-pressed={selectedCategory === null}
-                className={pillClass(selectedCategory === null)}
-              >
-                <LayoutGrid className="h-3.5 w-3.5" />
-                All
-              </button>
-
-              {topCategories.map((category) => (
-                <button
-                  key={category.id}
-                  onClick={() => setSelectedCategory(category.id)}
-                  aria-pressed={activeTopId === category.id}
-                  className={pillClass(activeTopId === category.id)}
-                >
-                  {category.image && (
-                    <span className="relative h-4 w-4 overflow-hidden rounded-sm">
-                      <Image
-                        src={category.image}
-                        alt=""
-                        fill
-                        sizes="16px"
-                        className="object-cover"
-                      />
-                    </span>
-                  )}
-                  {category.name}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {subCategories.length > 0 && activeTopId !== null && (
-            <div className="-mx-4 mt-3 flex items-center gap-2 overflow-x-auto px-4 scrollbar-hide sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
-              <CornerDownRight className="h-4 w-4 shrink-0 text-[#3a3a44]" />
-              <button
-                onClick={() => setSelectedCategory(activeTopId)}
-                aria-pressed={selectedCategory === activeTopId}
-                className={subPillClass(selectedCategory === activeTopId)}
-              >
-                All {activeTop?.name}
-              </button>
-              {subCategories.map((category) => (
-                <button
-                  key={category.id}
-                  onClick={() => setSelectedCategory(category.id)}
-                  aria-pressed={selectedCategory === category.id}
-                  className={subPillClass(selectedCategory === category.id)}
-                >
-                  {category.name}
-                </button>
-              ))}
-            </div>
-          )}
+          <div className="relative">
+            <ArrowUpDown className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6e6e78]" />
+            <select
+              value={sortBy}
+              onChange={(event) => setSortBy(event.target.value as SortOption)}
+              aria-label="Sort products"
+              className="h-11 w-full cursor-pointer appearance-none rounded-xl border border-[#1f1f25] bg-[#111114] pl-10 pr-9 text-sm text-white outline-none transition-colors hover:border-[#2c2c34] focus:border-[var(--primary)]/60 md:w-auto"
+            >
+              <option value="featured">Featured</option>
+              <option value="price-asc">Price: low to high</option>
+              <option value="price-desc">Price: high to low</option>
+              <option value="newest">Newest</option>
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6e6e78]" />
+          </div>
         </div>
       </div>
 
@@ -433,20 +475,53 @@ export default function ShopPage() {
           </div>
         )}
 
-        {selectedCategoryData && (
-          <div className="mb-8">
-            <h2 className="font-display text-2xl font-extrabold uppercase sm:text-3xl">
-              {selectedCategoryData.name}
-            </h2>
-            {selectedCategoryData.description && (
-              <p className="mt-2 max-w-2xl text-sm leading-7 text-[#8b8b96]">
-                {selectedCategoryData.description.replace(/<[^>]*>/g, '').trim()}
-              </p>
+        {headerCategory && (
+          <div className="mb-8 flex flex-col justify-between gap-4 border-b border-[#1f1f25] pb-6 sm:flex-row sm:items-end">
+            <div className="flex items-start gap-4">
+              <span className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[var(--primary)]/30 bg-[var(--primary)]/10 text-[var(--primary)] sm:flex">
+                <HeaderIcon className="h-6 w-6" />
+              </span>
+              <div>
+                <h2 className="font-display text-2xl font-extrabold uppercase sm:text-4xl">
+                  {headerCategory.name}
+                </h2>
+                {headerCategory.description && cleanText(headerCategory.description) && (
+                  <p className="mt-2 max-w-2xl text-sm leading-7 text-[#8b8b96]">
+                    {cleanText(headerCategory.description)}
+                  </p>
+                )}
+              </div>
+            </div>
+            {!showSkeleton && !productsError && (
+              <span className="chip self-start sm:self-auto">
+                {filteredProducts.length}{' '}
+                {filteredProducts.length === 1 ? 'item' : 'items'}
+              </span>
             )}
           </div>
         )}
 
-        {isLoading && allProducts.length === 0 ? (
+        {subCategories.length > 0 && activeTop && (
+          <div className="-mx-4 mb-8 flex items-center gap-2 overflow-x-auto px-4 scrollbar-hide sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+            <CornerDownRight className="h-4 w-4 shrink-0 text-[#3a3a44]" />
+            {subCategories.map((category) => (
+              <button
+                key={category.id}
+                onClick={() =>
+                  selectedCategory === category.id
+                    ? selectCategory(activeTop)
+                    : selectCategory(category)
+                }
+                aria-pressed={selectedCategory === category.id}
+                className={subPillClass(selectedCategory === category.id)}
+              >
+                {category.name}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {showSkeleton ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {[...Array(8)].map((_, index) => (
               <div key={index} className="panel h-96 animate-pulse" />
@@ -490,12 +565,14 @@ export default function ShopPage() {
             </p>
             <p className="mt-1 text-sm text-[#8b8b96]">
               {query
-                ? 'Try a different search or browse every category.'
+                ? 'Try a different search or pick another category.'
                 : 'This category is empty right now. Check back after wipe.'}
             </p>
-            <button onClick={resetFilters} className="btn btn-primary mt-6">
-              Show all products
-            </button>
+            {query && (
+              <button onClick={() => setSearchQuery('')} className="btn btn-primary mt-6">
+                Clear search
+              </button>
+            )}
           </div>
         )}
       </section>
