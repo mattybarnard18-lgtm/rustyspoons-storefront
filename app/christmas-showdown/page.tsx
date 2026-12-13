@@ -2,13 +2,22 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import {
+  SHOWDOWN_MIN_SPEND,
+  SHOWDOWN_PRIZE_TIERS,
+  SHOWDOWN_WINNER_COUNT,
+} from '@/lib/christmas-showdown';
 
 type Customer = {
   username: string;
   totalRevenue: number;
   payments: number;
   avatar: string | null;
+  qualified?: boolean;
+  prizeShare?: number | null;
 };
+
+const PLACE_LABELS = ['1st', '2nd', '3rd', '4th', '5th'];
 
 type Countdown = {
   days: number;
@@ -93,6 +102,13 @@ export default function ChristmasShowdownPage() {
       currency: 'GBP',
     }).format(amount);
 
+  const wholeMoney = (amount: number) =>
+    new Intl.NumberFormat('en-GB', {
+      style: 'currency',
+      currency: 'GBP',
+      maximumFractionDigits: 0,
+    }).format(amount);
+
   const podium = [customers[1], customers[0], customers[2]];
 
   return (
@@ -162,8 +178,8 @@ export default function ChristmasShowdownPage() {
           </h1>
 
           <p className="mt-7 max-w-2xl text-sm leading-7 text-gray-300 sm:text-lg">
-            One server. One leaderboard. One massive Christmas prize.
-            The RR1 community takes centre stage.
+            One server. One leaderboard. A £500 prize pot shared between
+            the top {SHOWDOWN_WINNER_COUNT} spenders.
           </p>
 
           {/* £500 PRIZE */}
@@ -179,10 +195,13 @@ export default function ChristmasShowdownPage() {
                   £500
                 </div>
                 <p className="text-xs font-extrabold uppercase tracking-[.25em] text-gray-300">
-                  Cash prize • RR1 RustySpoons Remastered
+                  Prize pot • Shared by the top {SHOWDOWN_WINNER_COUNT}
                 </p>
                 <div className="mx-auto mt-6 h-px max-w-xs bg-gradient-to-r from-transparent via-orange-500/60 to-transparent" />
                 <p className="mt-5 text-xs font-bold uppercase tracking-[.2em] text-orange-200">
+                  Spend at least {wholeMoney(SHOWDOWN_MIN_SPEND)} to qualify
+                </p>
+                <p className="mt-2 text-[10px] font-bold uppercase tracking-[.2em] text-gray-400">
                   Planned event dates: 7–31 December
                 </p>
               </div>
@@ -218,6 +237,51 @@ export default function ChristmasShowdownPage() {
             31 <span className="text-orange-500">/</span> DEC <span className="text-gray-500">2026</span>
           </p>
           <p className="mt-2 text-xs text-gray-500">23:59 • UK time</p>
+        </div>
+      </section>
+
+      {/* PRIZE SPLIT */}
+      <section className="mx-auto max-w-6xl px-5 pb-10">
+        <div className="mb-6 text-center">
+          <p className="text-[10px] font-black uppercase tracking-[.4em] text-orange-400">
+            The prize split
+          </p>
+          <h2 className="mt-3 text-2xl font-black uppercase sm:text-4xl">
+            £500 across the <span className="text-orange-500">top {SHOWDOWN_WINNER_COUNT}</span>
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+          {SHOWDOWN_PRIZE_TIERS.map((amount, index) => (
+            <div
+              key={index}
+              className={`metal rounded-2xl border p-5 text-center ${
+                index === 0 ? 'col-span-2 border-yellow-400/40 sm:col-span-1' : 'border-white/10'
+              }`}
+            >
+              <p className={`text-[10px] font-black uppercase tracking-[.3em] ${index === 0 ? 'text-yellow-400' : 'text-gray-500'}`}>
+                {PLACE_LABELS[index]} place
+              </p>
+              <p className={`mt-2 text-3xl font-black ${index === 0 ? 'text-yellow-300' : 'text-orange-400'}`}>
+                {wholeMoney(amount)}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-5 grid gap-3 text-sm leading-6 text-gray-400 sm:grid-cols-2">
+          <div className="rounded-xl border border-white/10 bg-[#101314] p-5">
+            <p className="font-black uppercase tracking-wide text-white">Qualifying spend</p>
+            <p className="mt-1">
+              You must spend at least {wholeMoney(SHOWDOWN_MIN_SPEND)} during the event to qualify for a share. Spenders below {wholeMoney(SHOWDOWN_MIN_SPEND)} can still appear on the leaderboard but won&apos;t receive a prize.
+            </p>
+          </div>
+          <div className="rounded-xl border border-white/10 bg-[#101314] p-5">
+            <p className="font-black uppercase tracking-wide text-white">Fewer than {SHOWDOWN_WINNER_COUNT} qualifiers?</p>
+            <p className="mt-1">
+              The full £500 is still paid out. It&apos;s re-split among the players who qualified, keeping the same ratio between places.
+            </p>
+          </div>
         </div>
       </section>
 
@@ -347,19 +411,25 @@ export default function ChristmasShowdownPage() {
                     <p className="mt-1 text-[10px] uppercase tracking-widest text-gray-600">
                       {customer.payments} payments
                     </p>
+                    <p className={`mt-3 text-[10px] font-black uppercase tracking-[.2em] ${customer.prizeShare ? 'text-emerald-400' : 'text-gray-500'}`}>
+                      {customer.prizeShare
+                        ? `Prize: ${money(customer.prizeShare)}`
+                        : `Needs ${money(Math.max(0, SHOWDOWN_MIN_SPEND - customer.totalRevenue))} more to qualify`}
+                    </p>
                   </div>
                 );
               })}
             </div>
 
             <div className="mt-7 overflow-hidden rounded-2xl border border-white/10 bg-[#101314]">
-              <div className="grid grid-cols-[55px_1fr_auto] gap-3 border-b border-white/10 bg-white/[.03] px-5 py-3 text-[9px] font-black uppercase tracking-[.25em] text-gray-500">
+              <div className="grid grid-cols-[55px_1fr_auto_80px] gap-3 border-b border-white/10 bg-white/[.03] px-5 py-3 text-[9px] font-black uppercase tracking-[.25em] text-gray-500">
                 <span>Rank</span>
                 <span>Supporter</span>
                 <span>Total</span>
+                <span className="text-right">Prize</span>
               </div>
               {customers.map((customer, index) => (
-                <div key={customer.username} className="grid grid-cols-[55px_1fr_auto] items-center gap-3 border-b border-white/[.06] px-5 py-4 last:border-0">
+                <div key={customer.username} className="grid grid-cols-[55px_1fr_auto_80px] items-center gap-3 border-b border-white/[.06] px-5 py-4 last:border-0">
                   <span className={`font-mono text-sm font-bold ${index === 0 ? 'text-yellow-400' : 'text-gray-600'}`}>
                     #{String(index + 1).padStart(2, '0')}
                   </span>
@@ -368,6 +438,13 @@ export default function ChristmasShowdownPage() {
                   </span>
                   <span className="font-mono text-sm font-black text-orange-400">
                     {money(customer.totalRevenue)}
+                  </span>
+                  <span className={`text-right font-mono text-xs font-black ${customer.prizeShare ? 'text-emerald-400' : 'text-gray-600'}`}>
+                    {customer.prizeShare
+                      ? money(customer.prizeShare)
+                      : customer.totalRevenue < SHOWDOWN_MIN_SPEND
+                        ? 'Not yet'
+                        : '—'}
                   </span>
                 </div>
               ))}
@@ -384,7 +461,7 @@ export default function ChristmasShowdownPage() {
             RR1 RustySpoons Remastered
           </p>
           <p className="mx-auto mt-4 max-w-3xl text-xs leading-6 text-gray-600">
-            Planned event dates and prize information are subject to the final published terms. The event is not open and no purchases are currently being counted. Official eligibility, entry, refund and prize conditions will be published before any launch.
+            The £500 prize pot is shared between the top {SHOWDOWN_WINNER_COUNT} spenders who each spend at least {wholeMoney(SHOWDOWN_MIN_SPEND)} during the event. Planned event dates and prize information are subject to the final published terms. The event is not open and no purchases are currently being counted. Official eligibility, entry, refund and prize conditions will be published before any launch.
           </p>
         </div>
       </footer>
