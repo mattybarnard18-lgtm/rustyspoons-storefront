@@ -5,7 +5,8 @@ import {
   SHOWDOWN_MIN_SPEND,
   SHOWDOWN_PRIZE_POOL,
   SHOWDOWN_PRIZE_TIERS,
-  calculateShowdownShares,
+  SHOWDOWN_WINNER_COUNT,
+  calculateShowdownResult,
 } from "@/lib/christmas-showdown";
 
 export const runtime = "nodejs";
@@ -34,6 +35,7 @@ export async function GET() {
           prize: SHOWDOWN_PRIZE_POOL,
           minimumSpend: SHOWDOWN_MIN_SPEND,
           prizeTiers: SHOWDOWN_PRIZE_TIERS,
+          winners: SHOWDOWN_WINNER_COUNT,
           currency: "GBP",
           startDate: "2026-12-07",
           endDate: "2026-12-31",
@@ -80,9 +82,10 @@ export async function GET() {
       [CAMPAIGN_START, CAMPAIGN_END_EXCLUSIVE]
     );
 
-    const shares = calculateShowdownShares(
+    const outcome = calculateShowdownResult(
       result.rows.map((row: LeaderboardRow) => Number(row.total_revenue))
     );
+    const shares = outcome.shares;
 
     const customers = result.rows.map((row: LeaderboardRow, index: number) => ({
       username: row.username,
@@ -101,11 +104,17 @@ export async function GET() {
           prize: SHOWDOWN_PRIZE_POOL,
           minimumSpend: SHOWDOWN_MIN_SPEND,
           prizeTiers: SHOWDOWN_PRIZE_TIERS,
+          winners: SHOWDOWN_WINNER_COUNT,
           currency: "GBP",
           startDate: "2026-12-07",
           endDate: "2026-12-31",
           timeZone: TIME_ZONE,
           ranking: "highest_eligible_net_spend",
+        },
+        pot: {
+          goesAhead: outcome.potGoesAhead,
+          qualifyingSpend: outcome.qualifyingSpend,
+          qualifiers: outcome.qualifiers,
         },
         customers,
       },
