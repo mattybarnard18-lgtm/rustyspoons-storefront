@@ -12,7 +12,8 @@ export async function GET() {
       throw new Error("Missing Discord bot token");
     }
 
-    const channelId = "1564717215826321438";
+    const channelId =
+      process.env.DISCORD_PLAYER_CHANNEL_ID?.trim() || "1564717215826321438";
 
     const response = await fetch(
       `https://discord.com/api/v10/channels/${channelId}`,
@@ -26,14 +27,19 @@ export async function GET() {
     );
 
     if (!response.ok) {
-      throw new Error(`Discord returned HTTP ${response.status}`);
+      throw new Error(
+        response.status === 403
+          ? `Bot has no access to Discord channel ${channelId} (needs View Channel permission)`
+          : `Discord returned HTTP ${response.status}`
+      );
     }
 
     const channel = await response.json();
     const channelName =
       typeof channel.name === "string" ? channel.name : "";
 
-    const match = channelName.match(/🌐[^\d]{0,40}(\d+)/u);
+    // e.g. "RR1 ➤ (🌐 4 ⏳ 0 🎮 0)" -> 4 players online
+    const match = channelName.match(/🌐\D{0,40}?(\d+)/u);
 
     if (!match) {
       throw new Error(

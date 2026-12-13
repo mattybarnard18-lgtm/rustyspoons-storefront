@@ -94,7 +94,7 @@ export default function HomePage() {
         if (data.success && typeof data.players === "number") {
           count = data.players;
         } else if (data.success && data.channelName) {
-          const match = data.channelName.match(/🌐\s*(\d+)/u);
+          const match = data.channelName.match(/🌐\D{0,40}?(\d+)/u);
           if (match) count = Number(match[1]);
         }
 
@@ -184,6 +184,7 @@ export default function HomePage() {
               </p>
               <p className="font-display mt-3 text-3xl font-extrabold tabular-nums text-white sm:text-[2rem]">
                 {players !== null ? players : "--"}
+                <span className="text-lg text-[#6e6e78] sm:text-xl"> / 100</span>
               </p>
               <p className="mt-2 text-xs text-[#6e6e78]">
                 Live from the RR1 network

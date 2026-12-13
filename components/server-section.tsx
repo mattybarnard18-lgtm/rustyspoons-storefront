@@ -80,7 +80,7 @@ export function ServerSection() {
       ? players.players
       : null;
 
-  const maxPlayers = players?.maxPlayers ?? server?.maxPlayers ?? 100;
+  const maxPlayers = 100;
 
   const fill =
     playerCount !== null && maxPlayers > 0
