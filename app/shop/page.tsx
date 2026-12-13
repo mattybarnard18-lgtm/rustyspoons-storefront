@@ -6,16 +6,22 @@ import { useCart } from '@/hooks/use-cart';
 import { ProductCard } from '@/components/product/product-card';
 import {
   Package,
-  Filter,
   AlertCircle,
   RefreshCcw,
   Loader2,
   Search,
-  ChevronRight,
+  X,
+  ArrowUpDown,
+  ChevronDown,
+  LayoutGrid,
+  CornerDownRight,
+  ShieldCheck,
+  Zap,
 } from 'lucide-react';
 import Image from 'next/image';
 import { useState, useEffect, useRef, useCallback } from 'react';
-import type { Category } from '@/lib/schemas';
+
+type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'newest';
 
 export default function ShopPage() {
   const cart = useCart();
@@ -25,6 +31,7 @@ export default function ShopPage() {
   const [allProducts, setAllProducts] = useState<any[]>([]);
   const [hasMore, setHasMore] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState<SortOption>('featured');
 
   const observerTarget = useRef<HTMLDivElement>(null);
 
@@ -80,48 +87,6 @@ export default function ShopPage() {
       ids: '',
     };
   }, [selectedCategory]);
-
-  // Sidebar category button
-  const renderCategoryButton = (category: Category) => {
-    const isSelected = selectedCategory === category.id;
-
-    return (
-      <button
-        key={category.id}
-        onClick={() => setSelectedCategory(category.id)}
-        aria-pressed={isSelected}
-        className={`group flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left transition-all duration-200 ${
-          isSelected
-            ? 'border-primary bg-primary/15 text-primary shadow-[0_0_18px_rgba(214,154,69,0.12)]'
-            : 'border-transparent bg-transparent text-gray-300 hover:border-white/10 hover:bg-white/[0.04] hover:text-white'
-        }`}
-      >
-        <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-black/30">
-          {category.image ? (
-            <Image
-              src={category.image}
-              alt={`${category.name} category`}
-              fill
-              sizes="32px"
-              className="object-cover transition-transform duration-300 group-hover:scale-110"
-            />
-          ) : (
-            <Package
-              className={`h-4 w-4 ${
-                isSelected ? 'text-primary' : 'text-gray-400'
-              }`}
-            />
-          )}
-        </div>
-
-        <span className="min-w-0 flex-1 text-sm font-semibold">
-          {category.name}
-        </span>
-
-        {isSelected && <ChevronRight className="h-4 w-4 shrink-0 text-primary" />}
-      </button>
-    );
-  };
 
   // Append products as pages load
   useEffect(() => {
@@ -217,193 +182,323 @@ export default function ShopPage() {
     };
   }, [allProducts.length, isLoading, hasMore, handleLoadMore]);
 
-  // Safely determine which categories to display
-  const visibleCategories = (() => {
-    if (!categoriesByParent) {
-      return [];
-    }
-
-    // IMPORTANT: Check for null before using selectedCategory as an object key
-    if (selectedCategory === null || !selectedCategoryData) {
-      return categoriesByParent[0]?.filter(
-        (category) => !category.hide
-      ) || [];
-    }
-
-    const children = categoriesByParent[selectedCategory];
-
-    if (children?.length) {
-      return children.filter((category) => !category.hide);
-    }
-
-    const parentId = selectedCategoryData.parent_id;
-
-    if (parentId && categoriesByParent[parentId]) {
-      return categoriesByParent[parentId].filter(
-        (category) => !category.hide
-      );
-    }
-
-    return categoriesByParent[0]?.filter(
-      (category) => !category.hide
-    ) || [];
-  })();
-
-  // Search products
-  const filteredProducts = allProducts.filter(
-    (product) =>
-      product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (product.description &&
-        product.description.toLowerCase().includes(searchQuery.toLowerCase()))
+  // Category navigation: top-level pills plus a row of sub-categories
+  const categoryList = categories?.categories ?? [];
+  const topCategories = (categoriesByParent?.[0] ?? []).filter(
+    (category) => !category.hide
   );
 
+  const activeTopId = (() => {
+    if (selectedCategory === null) return null;
+    let current = categoryList.find((c) => c.id === selectedCategory);
+    const seen = new Set<number>();
+    while (current && current.parent_id !== undefined && !seen.has(current.id)) {
+      seen.add(current.id);
+      const parent = categoryList.find((c) => c.id === current!.parent_id);
+      if (!parent) break;
+      current = parent;
+    }
+    return current?.id ?? selectedCategory;
+  })();
+
+  const activeTop = categoryList.find((c) => c.id === activeTopId);
+
+  // Children of the selected category, or its siblings when it has none.
+  // Only explicit parent links count (a top-level category can have id 0).
+  const childrenOf = (id: number) =>
+    categoryList.filter(
+      (c) => c.parent_id !== undefined && c.parent_id === id && c.id !== id && !c.hide
+    );
+
+  const subCategories = (() => {
+    if (activeTopId === null || !selectedCategoryData) {
+      return [];
+    }
+    const own = childrenOf(selectedCategoryData.id);
+    if (own.length) {
+      return selectedCategoryData.id === activeTopId
+        ? own
+        : [selectedCategoryData, ...own];
+    }
+    const parentId = selectedCategoryData.parent_id;
+    if (parentId !== undefined && parentId !== selectedCategoryData.id) {
+      return childrenOf(parentId);
+    }
+    return [];
+  })();
+
+  // Search + sort the loaded products
+  const query = searchQuery.trim().toLowerCase();
+
+  const filteredProducts = allProducts
+    .filter(
+      (product) =>
+        !query ||
+        product.name.toLowerCase().includes(query) ||
+        (product.small_description &&
+          product.small_description.toLowerCase().includes(query)) ||
+        (product.description &&
+          product.description.toLowerCase().includes(query))
+    )
+    .map((product, index) => ({ product, index }))
+    .sort((a, b) => {
+      switch (sortBy) {
+        case 'price-asc':
+          return a.product.price - b.product.price;
+        case 'price-desc':
+          return b.product.price - a.product.price;
+        case 'newest':
+          return (b.product.created_date ?? 0) - (a.product.created_date ?? 0);
+        default:
+          return (
+            Number(Boolean(b.product.featured)) -
+              Number(Boolean(a.product.featured)) || a.index - b.index
+          );
+      }
+    })
+    .map(({ product }) => product);
+
+  const pillClass = (active: boolean) =>
+    `inline-flex h-9 shrink-0 items-center gap-2 rounded-full border px-4 text-[13px] font-medium transition-colors ${
+      active
+        ? 'border-[var(--primary)] bg-[var(--primary)] text-[#120a07]'
+        : 'border-[#1f1f25] bg-[#111114] text-[#a1a1aa] hover:border-[#2c2c34] hover:text-white'
+    }`;
+
+  const subPillClass = (active: boolean) =>
+    `inline-flex h-8 shrink-0 items-center rounded-full border px-3.5 text-xs font-medium transition-colors ${
+      active
+        ? 'border-[var(--primary)]/50 bg-[var(--primary)]/10 text-[var(--primary)]'
+        : 'border-[#1f1f25] text-[#8b8b96] hover:border-[#2c2c34] hover:text-white'
+    }`;
+
+  const resetFilters = () => {
+    setSearchQuery('');
+    setSelectedCategory(null);
+  };
+
   return (
-    <div className="min-h-screen bg-[#101010] py-10 md:py-14">
-      <div className="container mx-auto px-4">
+    <div className="min-h-screen bg-[#0a0a0c] text-[#f4f4f5]">
+      {/* HEADER */}
+      <section className="relative overflow-hidden border-b border-[#1f1f25]">
+        <div className="grid-fade absolute inset-0" />
+        <div className="absolute left-1/2 top-0 h-[320px] w-[800px] -translate-x-1/2 rounded-full bg-[#ff6a3d]/[0.06] blur-[120px]" />
 
-        {/* Shop heading */}
-        <div className="mb-9">
-          <p className="mb-2 text-xs font-bold uppercase tracking-[0.3em] text-primary">
-            RR1 RUSTYSPOONS REMASTERED
-          </p>
+        <div className="relative mx-auto max-w-7xl px-4 pb-12 pt-20 sm:px-6 sm:pt-24 lg:px-8">
+          <p className="eyebrow">RR1 Store</p>
 
-          <h1 className="text-3xl font-black uppercase tracking-tight text-white md:text-5xl">
-            THE <span className="text-primary">STORE</span>
-          </h1>
+          <div className="mt-4 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+            <div>
+              <h1 className="font-display text-4xl font-extrabold uppercase sm:text-6xl">
+                The <span className="display-accent">store.</span>
+              </h1>
+              <p className="mt-4 max-w-lg text-sm leading-7 text-[#8b8b96]">
+                Kits, supplies and server packages, delivered straight to your
+                character. Every purchase helps keep RR1 running.
+              </p>
+            </div>
 
-          <p className="mt-3 max-w-xl text-sm text-gray-400 md:text-base">
-            Gear up, unlock exclusive kits and support the RustySpoons community.
-          </p>
-        </div>
-
-        {/* Category errors */}
-        {categoriesError && (
-          <div className="mb-5 flex items-center gap-2 rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400">
-            <AlertCircle className="h-4 w-4" />
-            <span>Could not load categories. Showing all products.</span>
-          </div>
-        )}
-
-        {/* Search */}
-        <div className="mb-8">
-          <div className="relative max-w-xl">
-            <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-500" />
-
-            <input
-              type="text"
-              placeholder="Search kits, bundles and products..."
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-[#191919] py-3.5 pl-12 pr-4 text-sm text-white outline-none transition-colors placeholder:text-gray-500 focus:border-primary"
-            />
+            <div className="flex flex-wrap gap-2">
+              <span className="chip">
+                <ShieldCheck className="h-3.5 w-3.5 text-[var(--primary)]" />
+                Secure checkout
+              </span>
+              <span className="chip">
+                <Zap className="h-3.5 w-3.5 text-[var(--primary)]" />
+                Instant delivery
+              </span>
+            </div>
           </div>
         </div>
+      </section>
 
-        {/* Store layout: category sidebar + product grid */}
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-8">
-          {categories && categories.categories.length > 0 && (
-            <aside className="rounded-2xl border border-white/10 bg-[#151515] p-3 lg:sticky lg:top-6">
-              <div className="flex items-center gap-2 border-b border-white/10 px-3 pb-3 pt-2">
-                <Filter className="h-4 w-4 text-primary" />
-                <h2 className="text-xs font-extrabold uppercase tracking-[0.16em] text-white">
-                  Categories
-                </h2>
-              </div>
-
-              <div className="mt-3 flex gap-2 overflow-x-auto pb-1 scrollbar-hide lg:flex-col lg:overflow-visible">
-                {visibleCategories.map(renderCategoryButton)}
-              </div>
-
-              {selectedCategory !== null && (
+      {/* TOOLBAR */}
+      <div className="sticky top-16 z-30 border-b border-[#1f1f25] bg-[#0a0a0c]/85 backdrop-blur-xl">
+        <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col gap-3 md:flex-row md:items-center">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6e6e78]" />
+              <input
+                type="search"
+                placeholder="Search kits, bundles and products…"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                aria-label="Search products"
+                className="h-11 w-full rounded-xl border border-[#1f1f25] bg-[#111114] pl-10 pr-10 text-sm text-white outline-none transition-colors placeholder:text-[#6e6e78] focus:border-[var(--primary)]/60"
+              />
+              {searchQuery && (
                 <button
-                  onClick={() => setSelectedCategory(null)}
-                  className="mt-3 w-full border-t border-white/10 px-3 pt-3 text-left text-xs font-semibold text-primary transition-colors hover:text-[#f0c477]"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear search"
+                  className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-[#6e6e78] hover:bg-white/5 hover:text-white"
                 >
-                  Clear category filter
+                  <X className="h-4 w-4" />
                 </button>
-              )}
-            </aside>
-          )}
-
-          {/* Product results */}
-          <section className="min-w-0">
-            <div className="mb-5 flex items-center justify-end">
-              {!isLoading && !productsError && (
-                <span className="rounded-full border border-white/10 bg-[#191919] px-3 py-1.5 text-xs text-gray-400">
-                  {filteredProducts.length} products
-                </span>
               )}
             </div>
 
-            {isLoading && allProducts.length === 0 ? (
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
-                {[...Array(8)].map((_, index) => (
-                  <div
-                    key={index}
-                    className="h-96 animate-pulse rounded-xl border border-white/10 bg-[#191919]"
-                  />
-                ))}
-              </div>
-            ) : productsError ? (
-              <div className="flex flex-col gap-3 rounded-xl border border-red-500/20 bg-red-500/10 p-6 text-red-400">
-                <div className="flex items-center gap-2">
-                  <AlertCircle className="h-5 w-5" />
-                  <p className="font-semibold">Could not load products.</p>
-                </div>
-
-                <button
-                  onClick={() => refetch()}
-                  className="inline-flex w-fit items-center gap-2 rounded-lg border border-white/10 px-4 py-2 text-sm transition-colors hover:border-primary"
+            <div className="flex items-center gap-3">
+              <div className="relative">
+                <ArrowUpDown className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6e6e78]" />
+                <select
+                  value={sortBy}
+                  onChange={(event) => setSortBy(event.target.value as SortOption)}
+                  aria-label="Sort products"
+                  className="h-11 cursor-pointer appearance-none rounded-xl border border-[#1f1f25] bg-[#111114] pl-10 pr-9 text-sm text-white outline-none transition-colors hover:border-[#2c2c34] focus:border-[var(--primary)]/60"
                 >
-                  <RefreshCcw className="h-4 w-4" />
-                  Retry
-                </button>
+                  <option value="featured">Featured</option>
+                  <option value="price-asc">Price: low to high</option>
+                  <option value="price-desc">Price: high to low</option>
+                  <option value="newest">Newest</option>
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6e6e78]" />
               </div>
-            ) : filteredProducts.length > 0 ? (
-              <>
-                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
-                  {filteredProducts.map((product) => (
-                    <ProductCard
-                      key={product.id}
-                      product={product}
-                      hideFeaturedBadge
-                    />
-                  ))}
-                </div>
 
-                {hasMore && (
-                  <div
-                    ref={observerTarget}
-                    className="flex justify-center py-10"
-                  >
-                    <Loader2 className="h-7 w-7 animate-spin text-primary" />
-                  </div>
-                )}
-              </>
-            ) : (
-              <div className="rounded-2xl border border-white/10 bg-[#191919] py-20 text-center">
-                <Package className="mx-auto mb-4 h-14 w-14 text-gray-600" />
+              {!isLoading && !productsError && (
+                <span className="hidden whitespace-nowrap text-xs text-[#6e6e78] sm:inline">
+                  {filteredProducts.length}{' '}
+                  {filteredProducts.length === 1 ? 'item' : 'items'}
+                </span>
+              )}
+            </div>
+          </div>
 
-                <p className="mb-4 text-lg font-semibold text-white">
-                  {searchQuery
-                    ? `No products found matching "${searchQuery}"`
-                    : 'No products found in this category'}
-                </p>
+          {/* Categories */}
+          {topCategories.length > 0 && (
+            <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 scrollbar-hide sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+              <button
+                onClick={() => setSelectedCategory(null)}
+                aria-pressed={selectedCategory === null}
+                className={pillClass(selectedCategory === null)}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" />
+                All
+              </button>
 
+              {topCategories.map((category) => (
                 <button
-                  onClick={() => {
-                    setSearchQuery('');
-                    setSelectedCategory(null);
-                  }}
-                  className="rounded-lg bg-primary px-5 py-2.5 text-sm font-bold text-black transition-colors hover:bg-[#f0c477]"
+                  key={category.id}
+                  onClick={() => setSelectedCategory(category.id)}
+                  aria-pressed={activeTopId === category.id}
+                  className={pillClass(activeTopId === category.id)}
                 >
-                  Show all products
+                  {category.image && (
+                    <span className="relative h-4 w-4 overflow-hidden rounded-sm">
+                      <Image
+                        src={category.image}
+                        alt=""
+                        fill
+                        sizes="16px"
+                        className="object-cover"
+                      />
+                    </span>
+                  )}
+                  {category.name}
                 </button>
-              </div>
-            )}
-          </section>
+              ))}
+            </div>
+          )}
+
+          {subCategories.length > 0 && activeTopId !== null && (
+            <div className="-mx-4 mt-3 flex items-center gap-2 overflow-x-auto px-4 scrollbar-hide sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+              <CornerDownRight className="h-4 w-4 shrink-0 text-[#3a3a44]" />
+              <button
+                onClick={() => setSelectedCategory(activeTopId)}
+                aria-pressed={selectedCategory === activeTopId}
+                className={subPillClass(selectedCategory === activeTopId)}
+              >
+                All {activeTop?.name}
+              </button>
+              {subCategories.map((category) => (
+                <button
+                  key={category.id}
+                  onClick={() => setSelectedCategory(category.id)}
+                  aria-pressed={selectedCategory === category.id}
+                  className={subPillClass(selectedCategory === category.id)}
+                >
+                  {category.name}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
+
+      {/* RESULTS */}
+      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        {categoriesError && (
+          <div className="mb-6 flex items-center gap-2 rounded-xl border border-[#ff3b3b]/20 bg-[#ff3b3b]/[0.06] px-4 py-3 text-sm text-[#ff8a8a]">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            Couldn&apos;t load categories, so all products are shown.
+          </div>
+        )}
+
+        {selectedCategoryData && (
+          <div className="mb-8">
+            <h2 className="font-display text-2xl font-extrabold uppercase sm:text-3xl">
+              {selectedCategoryData.name}
+            </h2>
+            {selectedCategoryData.description && (
+              <p className="mt-2 max-w-2xl text-sm leading-7 text-[#8b8b96]">
+                {selectedCategoryData.description.replace(/<[^>]*>/g, '').trim()}
+              </p>
+            )}
+          </div>
+        )}
+
+        {isLoading && allProducts.length === 0 ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {[...Array(8)].map((_, index) => (
+              <div key={index} className="panel h-96 animate-pulse" />
+            ))}
+          </div>
+        ) : productsError ? (
+          <div className="panel mx-auto max-w-md px-6 py-14 text-center">
+            <AlertCircle className="mx-auto h-8 w-8 text-[#ff8a8a]" />
+            <p className="mt-4 font-semibold text-white">
+              Couldn&apos;t load products
+            </p>
+            <p className="mt-1 text-sm text-[#8b8b96]">
+              The store didn&apos;t respond. Give it another go.
+            </p>
+            <button onClick={() => refetch()} className="btn btn-glass mt-6">
+              <RefreshCcw className="h-4 w-4" />
+              Try again
+            </button>
+          </div>
+        ) : filteredProducts.length > 0 ? (
+          <>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {filteredProducts.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+
+            {hasMore && (
+              <div ref={observerTarget} className="flex justify-center py-12">
+                <Loader2 className="h-6 w-6 animate-spin text-[var(--primary)]" />
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="panel mx-auto max-w-md px-6 py-14 text-center">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#1f1f25] bg-[#0d0d10]">
+              <Package className="h-6 w-6 text-[#3a3a44]" />
+            </div>
+            <p className="mt-5 font-semibold text-white">
+              {query ? `Nothing matches “${searchQuery.trim()}”` : 'Nothing here yet'}
+            </p>
+            <p className="mt-1 text-sm text-[#8b8b96]">
+              {query
+                ? 'Try a different search or browse every category.'
+                : 'This category is empty right now. Check back after wipe.'}
+            </p>
+            <button onClick={resetFilters} className="btn btn-primary mt-6">
+              Show all products
+            </button>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

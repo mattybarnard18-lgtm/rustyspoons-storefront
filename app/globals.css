@@ -338,3 +338,13 @@ a:focus-visible {
     display: none;
   }
 }
+
+/* Hide scrollbars on horizontally scrolling rows (e.g. shop category pills) */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
