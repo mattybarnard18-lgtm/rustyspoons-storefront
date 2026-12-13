@@ -18,6 +18,7 @@ import {
   X,
   Crown,
   Loader2,
+  Package,
 } from 'lucide-react';
 
 type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
@@ -42,10 +43,14 @@ type PrizeSpinsResponse = {
 };
 
 const TIERS = [
-  { id: 1, name: 'Tier 1', subtitle: 'Most popular' },
-  { id: 2, name: 'Tier 2', subtitle: 'Best balance' },
-  { id: 3, name: 'Tier 3', subtitle: 'Best rewards' },
+  { id: 1, name: 'Tier 1', subtitle: 'Most popular', price: 3 },
+  { id: 2, name: 'Tier 2', subtitle: 'Best balance', price: 5 },
+  { id: 3, name: 'Tier 3', subtitle: 'Best rewards', price: 7 },
 ];
+
+function formatPrice(value: number) {
+  return `£${Number.isInteger(value) ? value : value.toFixed(2)}`;
+}
 
 const RARITIES: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
 
@@ -104,7 +109,9 @@ const WIN_INDEX = 54;
 const SPIN_MS = 6500;
 
 function kitLabel(prize: Prize) {
-  return prize.kitType === 'lifetime' ? 'Lifetime' : 'One-time';
+  if (prize.kitType === 'lifetime') return 'Lifetime';
+  if (prize.kitType === 'one_time') return 'One-time';
+  return 'Item';
 }
 
 function displayName(prize: Prize) {
@@ -193,15 +200,18 @@ function PrizeArt({ prize, size }: { prize: Prize; size: number }) {
 
 function KitBadge({ prize }: { prize: Prize }) {
   const lifetime = prize.kitType === 'lifetime';
+  const item = prize.kitType === null;
   return (
     <span
       className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[8px] font-black uppercase tracking-wider ${
         lifetime
           ? 'bg-amber-400/15 text-amber-300 ring-1 ring-amber-400/40'
-          : 'bg-white/[0.06] text-white/60 ring-1 ring-white/10'
+          : item
+            ? 'bg-orange-500/10 text-orange-300 ring-1 ring-orange-500/30'
+            : 'bg-white/[0.06] text-white/60 ring-1 ring-white/10'
       }`}
     >
-      {lifetime ? <InfinityIcon size={10} /> : <Ticket size={10} />}
+      {lifetime ? <InfinityIcon size={10} /> : item ? <Package size={10} /> : <Ticket size={10} />}
       {kitLabel(prize)}
     </span>
   );
@@ -372,11 +382,12 @@ export default function PrizeSpinsPage() {
             Prize <span className="bg-gradient-to-r from-orange-400 to-amber-300 bg-clip-text text-transparent">Spins</span>
           </h1>
           <p className="mt-4 text-sm font-black uppercase tracking-[0.35em] text-orange-300">
-            Every spin wins an Elitekit
+            Every spin wins a prize
           </p>
           <p className="mx-auto mt-3 max-w-xl text-sm text-white/50">
-            Spin for Elitekits and VIP. Hit a one-time kit for this wipe, or land a{' '}
-            <span className="font-bold text-amber-300">lifetime</span> kit you keep forever.
+            Spin for Elitekits, VIP and Item Store loot. Grab raid gear and resources, hit a one-time
+            kit for this wipe, or land a <span className="font-bold text-amber-300">lifetime</span>{' '}
+            kit you keep forever.
           </p>
         </header>
 
@@ -399,6 +410,12 @@ export default function PrizeSpinsPage() {
                 <div className="text-base font-black uppercase sm:text-xl">{tier.name}</div>
                 <div className="mt-1.5 text-[9px] font-black uppercase tracking-widest text-orange-300 sm:text-[10px]">
                   {tier.subtitle}
+                </div>
+                <div className="mt-3 text-2xl font-black text-white sm:text-3xl">
+                  {formatPrice(tier.price)}
+                  <span className="ml-1 text-[10px] font-bold uppercase tracking-widest text-white/40">
+                    / spin
+                  </span>
                 </div>
                 {tops.length > 0 && (
                   <div className="mt-3 hidden text-[10px] text-white/45 sm:block">
@@ -472,7 +489,7 @@ export default function PrizeSpinsPage() {
             )}
             {reel.length > 0 && (
               <div
-                className="absolute left-0 top-1/2 flex -translate-y-1/2"
+                className="absolute left-0 top-1/2 flex items-center"
                 style={{
                   gap: GAP,
                   transform: `translate3d(${-offset}px, -50%, 0)`,
@@ -529,7 +546,9 @@ export default function PrizeSpinsPage() {
             className="mt-7 flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-orange-400/40 bg-gradient-to-r from-orange-600 to-amber-600 px-6 py-4 text-sm font-black uppercase tracking-wider text-white opacity-60"
           >
             <Lock size={16} />
-            Buy {quantity} {quantity === 1 ? 'spin' : 'spins'} · Coming soon
+            Buy {quantity} {quantity === 1 ? 'spin' : 'spins'} ·{' '}
+            {formatPrice((TIERS.find((t) => t.id === selectedTier)?.price ?? 0) * quantity)} · Coming
+            soon
           </button>
 
           <button
@@ -627,7 +646,8 @@ export default function PrizeSpinsPage() {
             </div>
             <p className="mt-4 text-[11px] text-white/35">
               Lifetime kits stay on your account forever. One-time kits are a single claim of that
-              Elitekit. Kit contents match the store listing.
+              Elitekit. Item prizes are delivered in game once, just like an Item Store purchase.
+              Contents match the store listing.
             </p>
           </div>
         </section>
