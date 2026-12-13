@@ -85,15 +85,12 @@ export function ProductCard({ product, hideFeaturedBadge = false }: ProductCardP
 
   const CardContent = (
     <div
-      className={`group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-[#171411] shadow-[0_8px_28px_rgba(0,0,0,0.28)] transition-all duration-300 ${
+      className={`group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-[#111114] transition-all duration-300 ${
         isOutOfStock
-          ? 'cursor-not-allowed border-white/10 opacity-60 grayscale'
-          : 'border-white/10 hover:-translate-y-1 hover:border-[#d96b32]/70 hover:shadow-[0_14px_38px_rgba(217,107,50,0.13)]'
+          ? 'cursor-not-allowed border-[#1f1f25] opacity-60 grayscale'
+          : 'border-[#1f1f25] hover:-translate-y-0.5 hover:border-[#34343d] hover:bg-[#141418]'
       }`}
     >
-      {/* Subtle ember highlight */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-px bg-gradient-to-r from-transparent via-[#e4773c]/70 to-transparent opacity-60" />
-
       {/* Product labels */}
       <div className="absolute right-3 top-3 z-10 flex max-w-[75%] flex-col items-end gap-2">
         {product.subscription &&
@@ -102,30 +99,30 @@ export function ProductCard({ product, hideFeaturedBadge = false }: ProductCardP
           product.old_price > product.price &&
           product.period_num &&
           product.duration_periodicity && (
-            <span className="rounded-full border border-[#d96b32]/50 bg-black/75 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#ffad72] backdrop-blur">
+            <span className="chip bg-black/60 backdrop-blur">
               {product.period_num} {product.duration_periodicity}
               {product.period_num > 1 ? 's' : ''} at {formatGBP(product.old_price)}
             </span>
           )}
 
         {product.featured && !hideFeaturedBadge && (
-          <span className="rounded-full border border-[#d96b32]/60 bg-[#a9431d]/90 px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.12em] text-white shadow-lg">
+          <span className="chip border-transparent bg-[var(--primary)] font-semibold text-[#120a07]">
             Featured
           </span>
         )}
 
         {product.percent_off && product.percent_off > 0 && product.price > 0 && (
-          <span className="rounded-full border border-emerald-400/40 bg-emerald-950/90 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
+          <span className="chip border-[#3ddc84]/25 bg-[#3ddc84]/10 text-[#3ddc84]">
             Save {product.percent_off}%
           </span>
         )}
 
         {typeof product.stock === 'number' && (
           <span
-            className={`rounded-full border px-3 py-1 text-[10px] font-bold uppercase tracking-wider backdrop-blur ${
+            className={`chip backdrop-blur ${
               product.stock === 0
-                ? 'border-red-500/40 bg-red-950/90 text-red-300'
-                : 'border-white/15 bg-black/75 text-gray-300'
+                ? 'border-[#ff3b3b]/30 bg-[#ff3b3b]/10 text-[#ff8a8a]'
+                : 'bg-black/60'
             }`}
           >
             {product.stock === 0 ? 'Out of stock' : `${product.stock} in stock`}
@@ -134,8 +131,7 @@ export function ProductCard({ product, hideFeaturedBadge = false }: ProductCardP
       </div>
 
       {/* Image area */}
-      <div className="relative h-56 w-full overflow-hidden border-b border-white/[0.06] bg-[radial-gradient(ellipse_at_center,_rgba(190,83,39,0.13)_0%,_rgba(25,21,18,0.2)_48%,_rgba(10,10,10,0.5)_100%)] sm:h-60">
-        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,0.035),transparent_45%,rgba(217,107,50,0.04))]" />
+      <div className="relative h-56 w-full overflow-hidden border-b border-[#1f1f25] bg-[#0d0d10] sm:h-60">
         {product.image ? (
           <Image
             src={product.image}
@@ -149,27 +145,26 @@ export function ProductCard({ product, hideFeaturedBadge = false }: ProductCardP
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center">
-            <div className="flex h-20 w-20 items-center justify-center rounded-2xl border border-[#d96b32]/20 bg-black/30">
-              <Package className="h-10 w-10 text-[#d96b32]/60" />
+            <div className="flex h-20 w-20 items-center justify-center rounded-2xl border border-[#1f1f25] bg-black/30">
+              <Package className="h-10 w-10 text-[#3a3a44]" />
             </div>
           </div>
         )}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#171411] to-transparent" />
       </div>
 
       {/* Product information */}
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div className="min-h-[3.25rem]">
           <h3
-            className={`line-clamp-2 text-base font-extrabold leading-snug tracking-wide text-white transition-colors sm:text-lg ${
-              isOutOfStock ? '' : 'group-hover:text-[#ffad72]'
+            className={`line-clamp-2 text-base font-semibold leading-snug text-white transition-colors ${
+              isOutOfStock ? '' : 'group-hover:text-[var(--primary)]'
             }`}
           >
             {product.name}
           </h3>
         </div>
 
-        <div className="min-h-[2.5rem] text-sm leading-relaxed text-gray-400">
+        <div className="min-h-[2.5rem] text-sm leading-relaxed text-[#8b8b96]">
           {product.small_description ? (
             <p className="line-clamp-2">
               {stripHtml(product.small_description)}
@@ -179,10 +174,10 @@ export function ProductCard({ product, hideFeaturedBadge = false }: ProductCardP
           )}
         </div>
 
-        <div className="mt-auto flex items-end justify-between gap-3 border-t border-white/[0.08] pt-4">
+        <div className="mt-auto flex items-end justify-between gap-3 border-t border-[#1f1f25] pt-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-              <span className="text-2xl font-black tracking-tight text-[#f0783e] sm:text-[1.7rem]">
+              <span className="font-display text-2xl font-extrabold text-white">
                 {product.price > 0 ? formatGBP(product.price) : 'Free'}
               </span>
 
@@ -224,7 +219,7 @@ export function ProductCard({ product, hideFeaturedBadge = false }: ProductCardP
                 </>
               )}
             </div>
-            <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-gray-600">
+            <p className="mt-1 text-[10px] font-medium uppercase tracking-[0.12em] text-[#6e6e78]">
               {product.subscription ? 'Subscription' : 'One-time purchase'}
             </p>
           </div>
@@ -235,12 +230,12 @@ export function ProductCard({ product, hideFeaturedBadge = false }: ProductCardP
             whileTap={{ scale: 0.94 }}
             animate={added ? { scale: [1, 1.12, 1] } : {}}
             transition={{ duration: 0.25 }}
-            className={`flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl px-4 text-xs font-extrabold uppercase tracking-wider text-white shadow-lg transition-all ${
+            className={`flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors ${
               isOutOfStock
-                ? 'cursor-not-allowed bg-gray-700 text-gray-400'
+                ? 'cursor-not-allowed bg-white/[0.04] text-[#6e6e78]'
                 : added
-                  ? 'bg-emerald-600 shadow-emerald-900/30'
-                  : 'bg-gradient-to-r from-[#c65327] to-[#ed793d] shadow-[#b84d25]/20 hover:from-[#df6632] hover:to-[#ff9455] hover:shadow-[#d96b32]/30'
+                  ? 'bg-[#3ddc84] text-[#06140c]'
+                  : 'bg-[var(--primary)] text-[#120a07] hover:bg-[var(--primary-hover)]'
             }`}
             aria-label={
               product.subscription && !needsCustomFields

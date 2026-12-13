@@ -15,43 +15,75 @@ export function Footer({ initialStore }: FooterProps) {
   const store = fetchedStore || initialStore;
   const currentYear = new Date().getFullYear();
 
-  // Strip HTML tags from description
-  const stripHtml = (html: string) => {
-    return html.replace(/<[^>]*>/g, '').trim();
-  };
+  const socials = [
+    { href: store?.social_medias?.discord, label: 'Discord', Icon: FaDiscord },
+    { href: store?.social_medias?.youtube, label: 'YouTube', Icon: FaYoutube },
+    { href: store?.social_medias?.tiktok, label: 'TikTok', Icon: FaTiktok },
+    { href: store?.social_medias?.twitch, label: 'Twitch', Icon: FaTwitch },
+    { href: store?.social_medias?.twitter, label: 'X', Icon: SiX },
+    { href: store?.social_medias?.instagram, label: 'Instagram', Icon: FaInstagram },
+    { href: store?.social_medias?.facebook, label: 'Facebook', Icon: FaFacebook },
+    { href: store?.social_medias?.steam, label: 'Steam', Icon: FaSteam },
+  ].filter((social) => Boolean(social.href));
+
+  const linkClass = 'text-sm text-[#8b8b96] transition-colors hover:text-white';
+  const title = store?.title || 'RustySpoons Remastered';
 
   return (
-    <footer className="border-t border-border bg-card mt-auto">
-      <div className="container mx-auto px-4 py-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          {/* Brand */}
+    <footer className="mt-auto border-t border-[#1f1f25] bg-[#0a0a0c]">
+      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+        <div className="grid gap-10 md:grid-cols-[1.6fr_1fr_1fr]">
           <div>
-            <h3 className="text-lg font-bold mb-2">{store?.title || 'Duster Theme'}</h3>
-            <p className="text-sm text-muted">
-              {store?.description ? stripHtml(store.description) : 'Premium gaming products and services'}
+            <p className="font-display text-lg font-extrabold uppercase text-white">
+              RustySpoons <span className="text-[var(--primary)]">RR1</span>
             </p>
+            <p className="mt-3 max-w-sm text-sm leading-6 text-[#8b8b96]">
+              Rust Console Edition community on PlayStation and Xbox.
+              Fortnightly wipes, live events and kits to get you started.
+            </p>
+
+            {socials.length > 0 && (
+              <div className="mt-6 flex flex-wrap gap-2">
+                {socials.map(({ href, label, Icon }) => (
+                  <a
+                    key={label}
+                    href={href as string}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={label}
+                    className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#1f1f25] text-[#8b8b96] transition-colors hover:border-[#34343d] hover:text-white"
+                  >
+                    <Icon className="h-4 w-4" />
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
 
-          {/* Quick Links */}
-          <div className="md:ml-auto">
-            <h3 className="text-sm font-semibold mb-3">Quick Links</h3>
-            <div className="grid grid-cols-2 gap-x-12 gap-y-2">
-              <Link href="/" className="text-sm text-muted hover:text-foreground transition-colors text-left">
-                Home
-              </Link>
-              <Link href="/shop" className="text-sm text-muted hover:text-foreground transition-colors text-left">
-                Shop
-              </Link>
-              <Link href="/cart" className="text-sm text-muted hover:text-foreground transition-colors text-left">
-                Cart
-              </Link>
+          <div>
+            <p className="eyebrow">Store</p>
+            <div className="mt-4 flex flex-col gap-2.5">
+              <Link href="/shop" className={linkClass}>Shop</Link>
+              <Link href="/cart" className={linkClass}>Cart</Link>
+              <Link href="/top-supporters" className={linkClass}>Top Supporters</Link>
+            </div>
+          </div>
+
+          <div>
+            <p className="eyebrow">Community</p>
+            <div className="mt-4 flex flex-col gap-2.5">
+              <Link href="/christmas-showdown" className={linkClass}>Christmas Showdown</Link>
+              <Link href="/prize-spins" className={linkClass}>Prize Spins</Link>
+              <a href="https://discord.gg/rustyspoons" target="_blank" rel="noopener noreferrer" className={linkClass}>
+                Discord
+              </a>
               {store?.menu_links?.map((menuLink, index) => (
                 <a
                   key={index}
                   href={menuLink.link.trim()}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-sm text-muted hover:text-foreground transition-colors text-left"
+                  className={linkClass}
                 >
                   {menuLink.title}
                 </a>
@@ -60,113 +92,17 @@ export function Footer({ initialStore }: FooterProps) {
           </div>
         </div>
 
-        {/* Social Media Links */}
-        {store?.social_medias && (
-          <div className="mt-8 pt-8 border-t border-border">
-            <h3 className="text-sm font-semibold mb-4 text-center">Follow Us</h3>
-            <div className="flex justify-center gap-4 flex-wrap">
-              {store.social_medias.facebook && (
-                <a
-                  href={store.social_medias.facebook}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-muted hover:text-primary transition-colors"
-                  aria-label="Facebook"
-                >
-                  <FaFacebook className="w-5 h-5" />
-                </a>
-              )}
-              {store.social_medias.instagram && (
-                <a
-                  href={store.social_medias.instagram}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-muted hover:text-primary transition-colors"
-                  aria-label="Instagram"
-                >
-                  <FaInstagram className="w-5 h-5" />
-                </a>
-              )}
-              {store.social_medias.twitter && (
-                <a
-                  href={store.social_medias.twitter}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-muted hover:text-primary transition-colors"
-                  aria-label="X"
-                >
-                  <SiX className="w-5 h-5" />
-                </a>
-              )}
-              {store.social_medias.youtube && (
-                <a
-                  href={store.social_medias.youtube}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-muted hover:text-primary transition-colors"
-                  aria-label="YouTube"
-                >
-                  <FaYoutube className="w-5 h-5" />
-                </a>
-              )}
-              {store.social_medias.tiktok && (
-                <a
-                  href={store.social_medias.tiktok}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-muted hover:text-primary transition-colors"
-                  aria-label="TikTok"
-                >
-                  <FaTiktok className="w-5 h-5" />
-                </a>
-              )}
-              {store.social_medias.discord && (
-                <a
-                  href={store.social_medias.discord}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-muted hover:text-primary transition-colors"
-                  aria-label="Discord"
-                >
-                  <FaDiscord className="w-5 h-5" />
-                </a>
-              )}
-              {store.social_medias.twitch && (
-                <a
-                  href={store.social_medias.twitch}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-muted hover:text-primary transition-colors"
-                  aria-label="Twitch"
-                >
-                  <FaTwitch className="w-5 h-5" />
-                </a>
-              )}
-              {store.social_medias.steam && (
-                <a
-                  href={store.social_medias.steam}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-muted hover:text-primary transition-colors"
-                  aria-label="Steam"
-                >
-                  <FaSteam className="w-5 h-5" />
-                </a>
-              )}
-            </div>
-          </div>
-        )}
-
-        <div className="mt-8 pt-8 border-t border-border text-center text-sm text-muted">
-          <p>&copy; {currentYear} {store?.title || 'Duster Theme'}. Powered by Tip4Serv API.</p>
-          <p className="mt-2">
+        <div className="mt-12 flex flex-col gap-2 border-t border-[#1f1f25] pt-6 text-xs text-[#6e6e78] sm:flex-row sm:items-center sm:justify-between">
+          <p>&copy; {currentYear} {title}. All rights reserved.</p>
+          <p>
+            Payments powered by Tip4Serv ·{' '}
             <a
               href="https://github.com/Tip4Serv/duster-theme"
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-foreground transition-colors"
+              className="transition-colors hover:text-white"
             >
-              Source Code
+              Source
             </a>
           </p>
         </div>

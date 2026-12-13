@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowUpRight, MessageCircle } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 
 type ServerData = {
   connected: boolean;
@@ -82,99 +82,64 @@ export function ServerSection() {
 
   const maxPlayers = players?.maxPlayers ?? server?.maxPlayers ?? 100;
 
+  const fill =
+    playerCount !== null && maxPlayers > 0
+      ? Math.min(100, Math.round((playerCount / maxPlayers) * 100))
+      : 0;
+
+  const statusLabel = loading ? "Checking" : isOnline ? "Online" : "Offline";
+  const statusColor = loading
+    ? "bg-[#ffd60a]"
+    : isOnline
+      ? "bg-[#3ddc84]"
+      : "bg-[#ff3b3b]";
+
   return (
-    <section id="servers" className="bg-[#100f0d] py-16">
-      <div className="container mx-auto max-w-6xl px-4">
-        <div className="mb-8">
-          <p className="mb-2 text-xs font-bold uppercase tracking-[0.25em] text-[#d69a45]">
-            THE RUSTYSPOONS NETWORK
-          </p>
+    <div className="panel panel-hover overflow-hidden">
+      <div className="relative h-40 overflow-hidden border-b border-[#1f1f25] sm:h-48">
+        <div
+          className="absolute inset-0 bg-cover bg-center opacity-60"
+          style={{ backgroundImage: "url('/rr1-lighthouse.webp')" }}
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#111114] via-[#111114]/40 to-transparent" />
 
-          <h2 className="text-3xl font-black text-white md:text-4xl">
-            OUR <span className="text-[#d69a45]">SERVER</span>
-          </h2>
+        <div className="absolute left-5 top-5 flex gap-2">
+          <span className="chip bg-black/50 backdrop-blur">
+            <span className={`h-1.5 w-1.5 rounded-full ${statusColor}`} />
+            {statusLabel}
+          </span>
+          <span className="chip bg-black/50 backdrop-blur">PS · Xbox</span>
         </div>
-
-        <div className="rounded-2xl border border-[#d69a45]/30 bg-[#191714] p-5 shadow-[0_0_35px_rgba(214,154,69,0.06)] transition-colors hover:border-[#d69a45]/60 sm:p-7">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h3 className="text-xl font-black text-white sm:text-2xl">
-                RR1 RUSTYSPOONS REMASTERED
-              </h3>
-
-              <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-[#b5aa9a]">
-                <span>
-                  Players{" "}
-                  <strong className="ml-1 text-lg text-white">
-                    {playerCount !== null
-                      ? `${playerCount}/${maxPlayers}`
-                      : `--/${maxPlayers}`}
-                  </strong>
-                </span>
-
-                <span>
-                  Queue{" "}
-                  <strong className="ml-1 text-lg text-white">--</strong>
-                </span>
-              </div>
-            </div>
-
-            <div className="flex flex-col items-start gap-4 sm:items-end">
-              <div className="flex items-center gap-2 text-sm">
-                <span
-                  className={`h-2 w-2 rounded-full ${
-                    loading
-                      ? "bg-yellow-400"
-                      : isOnline
-                        ? "bg-green-500"
-                        : "bg-red-500"
-                  }`}
-                />
-
-                <span className="text-[#e8dfd3]">
-                  {loading
-                    ? "Checking..."
-                    : isOnline
-                      ? "Online"
-                      : "Offline"}
-                </span>
-              </div>
-
-              <a
-                href="/shop"
-                className="inline-flex items-center gap-2 text-sm font-bold text-[#f0c477] transition-colors hover:text-white"
-              >
-                VIEW STORE <ArrowUpRight size={16} />
-              </a>
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-5 flex flex-col gap-4 rounded-xl border border-white/10 bg-white/[0.02] p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h4 className="font-bold text-white">
-              JOIN THE RUSTYSPOONS COMMUNITY
-            </h4>
-            <p className="mt-1 text-sm text-[#b5aa9a]">
-              Wipe announcements, server updates and community events.
-            </p>
-          </div>
-
-          <a
-            href="https://discord.gg/rustyspoons"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#d69a45] px-5 py-3 text-sm font-bold text-[#15110b] transition-colors hover:bg-[#f0c477]"
-          >
-            <MessageCircle size={17} />
-            JOIN DISCORD
-          </a>
-        </div>
-
-        <p className="mt-4 text-xs text-[#8f8578]">
-          Server information refreshes every 60 seconds.
-        </p>
       </div>
-    </section>
+
+      <div className="flex flex-col gap-6 p-5 sm:flex-row sm:items-end sm:justify-between sm:p-6">
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-medium text-[#6e6e78]">RR1 · Main server</p>
+          <h3 className="mt-1 font-display text-xl font-extrabold uppercase text-white sm:text-2xl">
+            RustySpoons Remastered
+          </h3>
+
+          <div className="mt-5 max-w-sm">
+            <div className="flex items-baseline justify-between text-xs text-[#8b8b96]">
+              <span>Players</span>
+              <span className="font-semibold tabular-nums text-white">
+                {playerCount !== null ? playerCount : "--"}
+                <span className="text-[#6e6e78]"> / {maxPlayers}</span>
+              </span>
+            </div>
+            <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/[0.06]">
+              <div
+                className="h-full rounded-full bg-[var(--primary)] transition-[width] duration-700"
+                style={{ width: `${fill}%` }}
+              />
+            </div>
+          </div>
+        </div>
+
+        <a href="/shop" className="btn btn-glass shrink-0">
+          View store <ArrowUpRight size={16} />
+        </a>
+      </div>
+    </div>
   );
 }
