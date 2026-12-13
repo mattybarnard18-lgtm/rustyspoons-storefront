@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/seo';
 import { LegalPage, LegalSection, SUPPORT_DISCORD } from '@/components/legal/legal-page';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Refund Policy',
   description: 'How refunds, cancellations and delivery problems work on the RustySpoons Remastered store.',
-};
+  path: '/refund-policy',
+});
 
 export default function RefundPolicyPage() {
   return (

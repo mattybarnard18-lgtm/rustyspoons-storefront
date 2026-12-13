@@ -6,6 +6,8 @@ import { QueryProvider } from "@/components/providers/query-provider";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { Snowfall } from "@/components/layout/snowfall";
+import { RecentPurchases } from "@/components/layout/recent-purchases";
+import { DEFAULT_OG_IMAGE } from "@/lib/seo";
 import { Tip4ServScript } from "@/components/providers/tip4serv-script";
 import { getStoreWhoami } from "@/lib/api-client";
 
@@ -50,14 +52,8 @@ export const metadata: Metadata = {
     title: "RR1 RustySpoons Remastered",
     description:
       "The official RR1 store. Browse exclusive kits, lifetime bundles and support the RustySpoons community.",
-    images: [
-      {
-        url: logo,
-        width: 1200,
-        height: 630,
-        alt: "RR1 RustySpoons Remastered",
-      },
-    ],
+    locale: "en_GB",
+    images: [DEFAULT_OG_IMAGE],
   },
 
   twitter: {
@@ -65,7 +61,7 @@ export const metadata: Metadata = {
     title: "RR1 RustySpoons Remastered",
     description:
       "The official RR1 RustySpoons Remastered Rust Console Edition store.",
-    images: [logo],
+    images: [DEFAULT_OG_IMAGE.url],
   },
 };
 
@@ -92,6 +88,7 @@ export default async function RootLayout({
             </main>
             <Footer initialStore={initialStore} />
           </div>
+          <RecentPurchases />
         </QueryProvider>
       </body>
     </html>

@@ -31,6 +31,8 @@ const navigation: {
   { label: 'Prize Spins', href: '/prize-spins' as Route },
   { label: 'Christmas Showdown', href: '/christmas-showdown' as Route },
   { label: 'Top Supporters', href: '/top-supporters' },
+  { label: 'Rules', href: '/rules' as Route },
+  { label: 'FAQ', href: '/faq' as Route },
 ];
 
 export function Header({ initialStore }: HeaderProps) {
@@ -89,7 +91,7 @@ export function Header({ initialStore }: HeaderProps) {
           {/* DESKTOP NAVIGATION */}
           <nav
             aria-label="Main navigation"
-            className="hidden items-center gap-7 lg:flex"
+            className="hidden items-center gap-4 whitespace-nowrap lg:flex xl:gap-7"
           >
             {navigation.map((item) => {
               const active = isActive(item.href);
@@ -134,7 +136,7 @@ export function Header({ initialStore }: HeaderProps) {
               href="https://discord.gg/rustyspoons"
               target="_blank"
               rel="noopener noreferrer"
-              className="btn btn-ghost h-10 px-3"
+              className="btn btn-ghost h-10 px-3 lg:max-xl:hidden"
             >
               Discord
             </a>

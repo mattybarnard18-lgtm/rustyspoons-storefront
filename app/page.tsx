@@ -17,6 +17,8 @@ import {
 import { ProductsGrid } from "@/components/home/products-grid";
 import { ServerSection } from "@/components/server-section";
 import WipeCountdown from "@/components/wipe-countdown";
+import { NewYearBanner } from "@/components/home/new-year-banner";
+import { ServerGoal } from "@/components/home/server-goal";
 
 type PlayerData = {
   success?: boolean;
@@ -119,6 +121,8 @@ export default function HomePage() {
   return (
     <div className="overflow-hidden bg-[#0a0a0c] text-[#f4f4f5]">
 
+      <NewYearBanner />
+
       {/* HERO */}
 
       <section className="relative border-b border-[#1f1f25]">
@@ -212,6 +216,8 @@ export default function HomePage() {
               </p>
             </Link>
           </div>
+
+          <ServerGoal />
         </div>
       </section>
 

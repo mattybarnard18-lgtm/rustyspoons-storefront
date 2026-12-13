@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/seo';
 import { LegalPage, LegalSection, SUPPORT_DISCORD } from '@/components/legal/legal-page';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Privacy Policy',
   description: 'How RustySpoons Remastered collects, uses and protects your personal data under UK GDPR.',
-};
+  path: '/privacy',
+});
 
 export default function PrivacyPage() {
   return (
@@ -60,6 +62,20 @@ export default function PrivacyPage() {
         <p>
           The Top Supporters, Christmas Showdown and similar leaderboards show your display name, avatar and spend. If you would
           rather appear anonymously or be removed, open a ticket and we will update it.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="Recent purchase notifications">
+        <p>
+          Players who are opted in to being displayed publicly may have their <strong>display name</strong> and the{' '}
+          <strong>item they bought or won</strong> (for example from a Prize Spin) shown in a short &ldquo;just bought&rdquo; pop-up on
+          the store, along with roughly how long ago it happened. These pop-ups only use purchases from the last 7 days.
+        </p>
+        <p>
+          We never show your email address, Discord or Steam IDs, gamertag details or how much you paid. Refunded purchases are not
+          shown. We do this under our legitimate interest in showing community activity on the store. If you would rather not
+          appear, open a ticket on <a href={SUPPORT_DISCORD} target="_blank" rel="noopener noreferrer">Discord</a> and we will stop
+          showing your name.
         </p>
       </LegalSection>
 

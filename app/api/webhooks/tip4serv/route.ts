@@ -26,8 +26,62 @@ type Tip4ServPayload = {
       steam_username?: string;
       eosid?: string;
     };
+    basket?: unknown;
+    products?: unknown;
   };
 };
+
+type PaymentItem = {
+  product_id: number | null;
+  name: string;
+  quantity: number;
+};
+
+// Pulls product names out of the webhook. Tip4Serv sends the purchased
+// products as a list ("basket"); fields are read defensively so a payload
+// change never blocks the payment from being recorded.
+function extractItems(
+  data: NonNullable<Tip4ServPayload["data"]>
+): PaymentItem[] {
+  const list = Array.isArray(data.basket)
+    ? data.basket
+    : Array.isArray(data.products)
+      ? data.products
+      : [];
+
+  const items: PaymentItem[] = [];
+
+  for (const raw of list.slice(0, 50)) {
+    if (!raw || typeof raw !== "object") continue;
+    const entry = raw as Record<string, unknown>;
+    const nested =
+      entry.product && typeof entry.product === "object"
+        ? (entry.product as Record<string, unknown>)
+        : {};
+
+    const nameValue =
+      entry.name ?? entry.product_name ?? entry.title ?? nested.name;
+    const name =
+      typeof nameValue === "string" ? nameValue.trim().slice(0, 120) : "";
+    if (!name) continue;
+
+    const idValue = Number(
+      entry.product_id ?? nested.id ?? entry.id
+    );
+    const quantityValue = Number(entry.quantity ?? 1);
+
+    items.push({
+      product_id: Number.isSafeInteger(idValue) ? idValue : null,
+      name,
+      quantity:
+        Number.isSafeInteger(quantityValue) && quantityValue > 0
+          ? Math.min(quantityValue, 999)
+          : 1,
+    });
+  }
+
+  return items;
+}
 
 function validSignature(
   body: string,
@@ -285,6 +339,7 @@ export async function POST(request: NextRequest) {
       );
 
       const alreadyRefunded = previousRefund.rowCount > 0;
+      const items = extractItems(data);
 
       await client.query(
         `INSERT INTO public.tip4serv_payments
@@ -299,9 +354,10 @@ export async function POST(request: NextRequest) {
             refunded_at,
             mode,
             campaign_eligible,
-            display_opt_in
+            display_opt_in,
+            items
           )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, TRUE, TRUE)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, TRUE, TRUE, $10::jsonb)
          ON CONFLICT (payment_id)
          DO UPDATE SET
            customer_key = EXCLUDED.customer_key,
@@ -324,6 +380,11 @@ export async function POST(request: NextRequest) {
            mode = EXCLUDED.mode,
            campaign_eligible = TRUE,
            display_opt_in = TRUE,
+           items = CASE
+             WHEN jsonb_array_length(EXCLUDED.items) > 0
+             THEN EXCLUDED.items
+             ELSE public.tip4serv_payments.items
+           END,
            updated_at = NOW()`,
         [
           paymentId,
@@ -335,6 +396,7 @@ export async function POST(request: NextRequest) {
           paidAt,
           alreadyRefunded ? new Date() : null,
           mode,
+          JSON.stringify(items),
         ]
       );
     }
