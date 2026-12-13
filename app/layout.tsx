@@ -5,6 +5,7 @@ import "./globals.css";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
+import { Snowfall } from "@/components/layout/snowfall";
 import { Tip4ServScript } from "@/components/providers/tip4serv-script";
 import { getStoreWhoami } from "@/lib/api-client";
 
@@ -83,6 +84,7 @@ export default async function RootLayout({
       >
         <QueryProvider>
           <Tip4ServScript />
+          <Snowfall />
           <div className="min-h-screen flex flex-col">
             <Header initialStore={initialStore} />
             <main className="flex-1">
