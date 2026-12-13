@@ -2,7 +2,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CalendarDays, Flame } from "lucide-react";
 
 const ANCHOR = new Date(Date.UTC(2026, 11, 17));
 const WIPE_INTERVAL_DAYS = 14;
@@ -110,14 +109,14 @@ function formatWipeDate(date: Date) {
     weekday: "short",
     day: "numeric",
     month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
   }).format(date);
 }
 
-export default function WipeCountdown() {
+type WipeCountdownProps = {
+  showLastWipe?: boolean;
+};
+
+export default function WipeCountdown({ showLastWipe = true }: WipeCountdownProps) {
   const [now, setNow] = useState<Date | null>(null);
 
   useEffect(() => {
@@ -130,14 +129,17 @@ export default function WipeCountdown() {
     return () => clearInterval(timer);
   }, []);
 
-  if (!now) return null;
+  if (!now) {
+    return (
+      <div className="font-display text-3xl font-extrabold tabular-nums text-white/40">
+        --:--:--
+      </div>
+    );
+  }
 
   const { lastWipe, nextWipe } = getWipeSchedule(now);
 
-  const remaining = Math.max(
-    0,
-    nextWipe.getTime() - now.getTime()
-  );
+  const remaining = Math.max(0, nextWipe.getTime() - now.getTime());
 
   const days = Math.floor(remaining / 86400000);
   const hours = Math.floor((remaining / 3600000) % 24);
@@ -145,48 +147,37 @@ export default function WipeCountdown() {
   const seconds = Math.floor((remaining / 1000) % 60);
 
   const units = [
-    { label: "DAYS", value: days },
-    { label: "HRS", value: hours },
-    { label: "MIN", value: minutes },
-    { label: "SEC", value: seconds },
+    { label: "d", value: days },
+    { label: "h", value: hours },
+    { label: "m", value: minutes },
+    { label: "s", value: seconds },
   ];
 
   return (
-    <div className="rounded-2xl border border-[#d69a45]/30 bg-black/75 backdrop-blur-md p-5 text-center">
-
-      <div className="flex items-center justify-center gap-2 text-sm font-bold tracking-[0.18em] text-[#d8d0c5] uppercase">
-        <Flame className="w-4 h-4 text-[#f0c477]" />
-        Next Wipe In
-      </div>
-
-      <div className="mt-4 grid grid-cols-4 gap-2">
+    <div>
+      <div
+        className="flex items-baseline gap-2.5 font-display text-3xl font-extrabold tabular-nums text-white sm:text-[2rem]"
+        aria-label={`Next wipe in ${days} days, ${hours} hours, ${minutes} minutes`}
+      >
         {units.map((unit) => (
-          <div key={unit.label}>
-            <div className="text-2xl md:text-3xl font-black tabular-nums text-[#f0c477]">
-              {String(unit.value).padStart(2, "0")}
-            </div>
-            <div className="mt-1 text-[10px] font-bold tracking-widest text-[#a99a88]">
+          <span key={unit.label}>
+            {String(unit.value).padStart(2, "0")}
+            <span className="ml-0.5 text-base font-semibold text-[#6e6e78]">
               {unit.label}
-            </div>
-          </div>
+            </span>
+          </span>
         ))}
       </div>
 
-      <p className="text-xs text-[#a99a88] mt-3">
-        THURSDAY · 19:00 UK TIME
+      <p className="mt-2 text-xs text-[#8b8b96]">
+        Every other Thursday · 19:00 UK
+        {showLastWipe && (
+          <>
+            <span className="mx-1.5 text-[#3a3a44]">/</span>
+            Last wipe {formatWipeDate(lastWipe)}
+          </>
+        )}
       </p>
-
-      <div className="border-t border-[#d69a45]/20 mt-5 pt-4">
-        <div className="flex items-center justify-center gap-2 text-xs font-bold tracking-[0.16em] text-[#d8d0c5] uppercase">
-          <CalendarDays className="w-4 h-4 text-[#f0c477]" />
-          Last Wipe
-        </div>
-
-        <p className="text-sm font-bold text-[#f0c477] mt-2">
-          {formatWipeDate(lastWipe)}
-        </p>
-      </div>
-
     </div>
   );
 }
