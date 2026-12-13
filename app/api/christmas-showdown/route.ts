@@ -1,6 +1,13 @@
 
 import { NextResponse } from "next/server";
 import { getDatabase } from "@netlify/database";
+import {
+  SHOWDOWN_MIN_SPEND,
+  SHOWDOWN_PRIZE_POOL,
+  SHOWDOWN_PRIZE_TIERS,
+  SHOWDOWN_WINNER_COUNT,
+  calculateShowdownResult,
+} from "@/lib/christmas-showdown";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -25,7 +32,10 @@ export async function GET() {
         status: "under_review",
         message: "The RR1 Christmas Showdown is not open yet.",
         campaign: {
-          prize: 500,
+          prize: SHOWDOWN_PRIZE_POOL,
+          minimumSpend: SHOWDOWN_MIN_SPEND,
+          prizeTiers: SHOWDOWN_PRIZE_TIERS,
+          winners: SHOWDOWN_WINNER_COUNT,
           currency: "GBP",
           startDate: "2026-12-07",
           endDate: "2026-12-31",
@@ -72,11 +82,18 @@ export async function GET() {
       [CAMPAIGN_START, CAMPAIGN_END_EXCLUSIVE]
     );
 
-    const customers = result.rows.map((row: LeaderboardRow) => ({
+    const outcome = calculateShowdownResult(
+      result.rows.map((row: LeaderboardRow) => Number(row.total_revenue))
+    );
+    const shares = outcome.shares;
+
+    const customers = result.rows.map((row: LeaderboardRow, index: number) => ({
       username: row.username,
       totalRevenue: Number(row.total_revenue),
       payments: Number(row.payments),
       avatar: null,
+      qualified: Number(row.total_revenue) >= SHOWDOWN_MIN_SPEND,
+      prizeShare: shares[index] ?? null,
     }));
 
     return NextResponse.json(
@@ -84,12 +101,20 @@ export async function GET() {
         enabled: true,
         status: "active",
         campaign: {
-          prize: 500,
+          prize: SHOWDOWN_PRIZE_POOL,
+          minimumSpend: SHOWDOWN_MIN_SPEND,
+          prizeTiers: SHOWDOWN_PRIZE_TIERS,
+          winners: SHOWDOWN_WINNER_COUNT,
           currency: "GBP",
           startDate: "2026-12-07",
           endDate: "2026-12-31",
           timeZone: TIME_ZONE,
           ranking: "highest_eligible_net_spend",
+        },
+        pot: {
+          goesAhead: outcome.potGoesAhead,
+          qualifyingSpend: outcome.qualifyingSpend,
+          qualifiers: outcome.qualifiers,
         },
         customers,
       },

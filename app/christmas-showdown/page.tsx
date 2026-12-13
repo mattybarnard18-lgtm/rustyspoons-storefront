@@ -2,13 +2,28 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import {
+  SHOWDOWN_MIN_SPEND,
+  SHOWDOWN_PRIZE_TIERS,
+  SHOWDOWN_WINNER_COUNT,
+} from '@/lib/christmas-showdown';
 
 type Customer = {
   username: string;
   totalRevenue: number;
   payments: number;
   avatar: string | null;
+  qualified?: boolean;
+  prizeShare?: number | null;
 };
+
+type PotStatus = {
+  goesAhead: boolean;
+  qualifyingSpend: number;
+  qualifiers: number;
+};
+
+const PLACE_LABELS = ['1st', '2nd', '3rd', '4th', '5th'];
 
 type Countdown = {
   days: number;
@@ -22,6 +37,7 @@ export default function ChristmasShowdownPage() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [pot, setPot] = useState<PotStatus | null>(null);
   const [countdown, setCountdown] = useState<Countdown | null>(null);
 
   useEffect(() => {
@@ -39,6 +55,7 @@ export default function ChristmasShowdownPage() {
         if (active) {
           setEnabled(data.enabled === true);
           setCustomers(data.customers || []);
+          setPot(data.pot ?? null);
         }
       } catch {
         if (active) setError('Leaderboard temporarily unavailable.');
@@ -91,6 +108,13 @@ export default function ChristmasShowdownPage() {
     new Intl.NumberFormat('en-GB', {
       style: 'currency',
       currency: 'GBP',
+    }).format(amount);
+
+  const wholeMoney = (amount: number) =>
+    new Intl.NumberFormat('en-GB', {
+      style: 'currency',
+      currency: 'GBP',
+      maximumFractionDigits: 0,
     }).format(amount);
 
   const podium = [customers[1], customers[0], customers[2]];
@@ -162,8 +186,8 @@ export default function ChristmasShowdownPage() {
           </h1>
 
           <p className="mt-7 max-w-2xl text-sm leading-7 text-gray-300 sm:text-lg">
-            One server. One leaderboard. One massive Christmas prize.
-            The RR1 community takes centre stage.
+            One server. One leaderboard. A £500 prize pot shared between
+            the top {SHOWDOWN_WINNER_COUNT} spenders.
           </p>
 
           {/* £500 PRIZE */}
@@ -179,10 +203,13 @@ export default function ChristmasShowdownPage() {
                   £500
                 </div>
                 <p className="text-xs font-extrabold uppercase tracking-[.25em] text-gray-300">
-                  Cash prize • RR1 RustySpoons Remastered
+                  Prize pot • {wholeMoney(SHOWDOWN_PRIZE_TIERS[0])} each to the top {SHOWDOWN_WINNER_COUNT}
                 </p>
                 <div className="mx-auto mt-6 h-px max-w-xs bg-gradient-to-r from-transparent via-orange-500/60 to-transparent" />
                 <p className="mt-5 text-xs font-bold uppercase tracking-[.2em] text-orange-200">
+                  Spend at least {wholeMoney(SHOWDOWN_MIN_SPEND)} to qualify
+                </p>
+                <p className="mt-2 text-[10px] font-bold uppercase tracking-[.2em] text-gray-400">
                   Planned event dates: 7–31 December
                 </p>
               </div>
@@ -219,6 +246,67 @@ export default function ChristmasShowdownPage() {
           </p>
           <p className="mt-2 text-xs text-gray-500">23:59 • UK time</p>
         </div>
+      </section>
+
+      {/* PRIZE SPLIT */}
+      <section className="mx-auto max-w-6xl px-5 pb-10">
+        <div className="mb-6 text-center">
+          <p className="text-[10px] font-black uppercase tracking-[.4em] text-orange-400">
+            The prize split
+          </p>
+          <h2 className="mt-3 text-2xl font-black uppercase sm:text-4xl">
+            {wholeMoney(SHOWDOWN_PRIZE_TIERS[0])} each to the <span className="text-orange-500">top {SHOWDOWN_WINNER_COUNT}</span>
+          </h2>
+          <p className="mx-auto mt-3 max-w-xl text-sm text-gray-500">
+            Each prize matches the {wholeMoney(SHOWDOWN_MIN_SPEND)} qualifying spend, so every winner gets back at least what it took to enter.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+          {SHOWDOWN_PRIZE_TIERS.map((amount, index) => (
+            <div
+              key={index}
+              className={`metal rounded-2xl border p-5 text-center ${
+                index === 0 ? 'col-span-2 border-yellow-400/40 sm:col-span-1' : 'border-white/10'
+              }`}
+            >
+              <p className={`text-[10px] font-black uppercase tracking-[.3em] ${index === 0 ? 'text-yellow-400' : 'text-gray-500'}`}>
+                {PLACE_LABELS[index]} place
+              </p>
+              <p className={`mt-2 text-3xl font-black ${index === 0 ? 'text-yellow-300' : 'text-orange-400'}`}>
+                {wholeMoney(amount)}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-5 grid gap-3 text-sm leading-6 text-gray-400 sm:grid-cols-3">
+          <div className="rounded-xl border border-white/10 bg-[#101314] p-5">
+            <p className="font-black uppercase tracking-wide text-white">1. Qualify</p>
+            <p className="mt-1">
+              Spend at least {wholeMoney(SHOWDOWN_MIN_SPEND)} during the event to qualify for a prize.
+            </p>
+          </div>
+          <div className="rounded-xl border border-white/10 bg-[#101314] p-5">
+            <p className="font-black uppercase tracking-wide text-white">2. Fill the pot</p>
+            <p className="mt-1">
+              The £500 pot only goes ahead if qualifying players spend at least £500 between them.
+            </p>
+          </div>
+          <div className="rounded-xl border border-white/10 bg-[#101314] p-5">
+            <p className="font-black uppercase tracking-wide text-white">3. Finish top {SHOWDOWN_WINNER_COUNT}</p>
+            <p className="mt-1">
+              The {SHOWDOWN_WINNER_COUNT} highest qualifying spenders each win {wholeMoney(SHOWDOWN_PRIZE_TIERS[0])}.
+            </p>
+          </div>
+        </div>
+
+        <a
+          href="#terms"
+          className="mt-5 block text-center text-xs font-bold uppercase tracking-[.2em] text-orange-300 hover:text-orange-200"
+        >
+          Read the full terms &amp; conditions ↓
+        </a>
       </section>
 
       {/* COUNTDOWN */}
@@ -282,6 +370,38 @@ export default function ChristmasShowdownPage() {
             RR1 • 2026
           </span>
         </div>
+
+        {enabled && pot && !loading && !error && (
+          <div
+            className={`mb-7 rounded-2xl border p-5 sm:p-6 ${
+              pot.goesAhead
+                ? 'border-emerald-500/40 bg-emerald-950/20'
+                : 'border-orange-500/30 bg-orange-950/15'
+            }`}
+          >
+            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+              <div>
+                <p className={`text-[10px] font-black uppercase tracking-[.3em] ${pot.goesAhead ? 'text-emerald-400' : 'text-orange-400'}`}>
+                  {pot.goesAhead ? 'Pot confirmed' : 'Pot not yet confirmed'}
+                </p>
+                <p className="mt-1 text-sm text-gray-300">
+                  {pot.goesAhead
+                    ? 'Qualifying players have spent enough to cover the £500 pot.'
+                    : `Qualifying players need to spend ${money(Math.max(0, 500 - pot.qualifyingSpend))} more between them for the £500 pot to go ahead.`}
+                </p>
+              </div>
+              <p className="font-mono text-sm font-black text-white">
+                {money(pot.qualifyingSpend)} <span className="text-gray-500">/ £500</span>
+              </p>
+            </div>
+            <div className="mt-4 h-2 overflow-hidden rounded-full bg-black/50">
+              <div
+                className={`h-full rounded-full ${pot.goesAhead ? 'bg-emerald-400' : 'bg-orange-500'}`}
+                style={{ width: `${Math.min(100, (pot.qualifyingSpend / 500) * 100)}%` }}
+              />
+            </div>
+          </div>
+        )}
 
         {loading ? (
           <div className="py-16 text-center text-sm text-gray-500">
@@ -347,19 +467,27 @@ export default function ChristmasShowdownPage() {
                     <p className="mt-1 text-[10px] uppercase tracking-widest text-gray-600">
                       {customer.payments} payments
                     </p>
+                    <p className={`mt-3 text-[10px] font-black uppercase tracking-[.2em] ${customer.prizeShare ? 'text-emerald-400' : 'text-gray-500'}`}>
+                      {customer.prizeShare
+                        ? `Prize: ${money(customer.prizeShare)}`
+                        : customer.qualified
+                          ? 'Qualified • pot not confirmed'
+                          : `Needs ${money(Math.max(0, SHOWDOWN_MIN_SPEND - customer.totalRevenue))} more to qualify`}
+                    </p>
                   </div>
                 );
               })}
             </div>
 
             <div className="mt-7 overflow-hidden rounded-2xl border border-white/10 bg-[#101314]">
-              <div className="grid grid-cols-[55px_1fr_auto] gap-3 border-b border-white/10 bg-white/[.03] px-5 py-3 text-[9px] font-black uppercase tracking-[.25em] text-gray-500">
+              <div className="grid grid-cols-[55px_1fr_auto_80px] gap-3 border-b border-white/10 bg-white/[.03] px-5 py-3 text-[9px] font-black uppercase tracking-[.25em] text-gray-500">
                 <span>Rank</span>
                 <span>Supporter</span>
                 <span>Total</span>
+                <span className="text-right">Prize</span>
               </div>
               {customers.map((customer, index) => (
-                <div key={customer.username} className="grid grid-cols-[55px_1fr_auto] items-center gap-3 border-b border-white/[.06] px-5 py-4 last:border-0">
+                <div key={customer.username} className="grid grid-cols-[55px_1fr_auto_80px] items-center gap-3 border-b border-white/[.06] px-5 py-4 last:border-0">
                   <span className={`font-mono text-sm font-bold ${index === 0 ? 'text-yellow-400' : 'text-gray-600'}`}>
                     #{String(index + 1).padStart(2, '0')}
                   </span>
@@ -369,11 +497,59 @@ export default function ChristmasShowdownPage() {
                   <span className="font-mono text-sm font-black text-orange-400">
                     {money(customer.totalRevenue)}
                   </span>
+                  <span className={`text-right font-mono text-xs font-black ${customer.prizeShare ? 'text-emerald-400' : 'text-gray-600'}`}>
+                    {customer.prizeShare
+                      ? money(customer.prizeShare)
+                      : customer.totalRevenue < SHOWDOWN_MIN_SPEND
+                        ? 'Not yet'
+                        : index < SHOWDOWN_WINNER_COUNT && pot && !pot.goesAhead
+                          ? 'Pending'
+                          : '—'}
+                  </span>
                 </div>
               ))}
             </div>
           </>
         )}
+      </section>
+
+      {/* TERMS & CONDITIONS */}
+      <section id="terms" className="mx-auto max-w-4xl scroll-mt-24 px-5 pb-20">
+        <div className="mb-7 text-center">
+          <p className="text-[10px] font-black uppercase tracking-[.4em] text-orange-400">
+            The small print
+          </p>
+          <h2 className="mt-3 text-2xl font-black uppercase sm:text-4xl">
+            Terms &amp; <span className="text-orange-500">Conditions</span>
+          </h2>
+        </div>
+
+        <ol className="metal list-decimal space-y-4 rounded-2xl border border-white/10 px-8 py-7 text-sm leading-6 text-gray-400 marker:font-black marker:text-orange-500 sm:px-12">
+          <li>
+            <span className="font-bold text-gray-200">Event period.</span> The Christmas Showdown runs from 7 December 2026 to 23:59 on 31 December 2026, UK time. Only paid purchases made in that period count.
+          </li>
+          <li>
+            <span className="font-bold text-gray-200">Qualifying spend.</span> You must spend at least {wholeMoney(SHOWDOWN_MIN_SPEND)} in total during the event to qualify. Players who spend less can appear on the leaderboard but cannot win a prize.
+          </li>
+          <li>
+            <span className="font-bold text-gray-200">Minimum pot.</span> The £500 prize pot only goes ahead if the combined spend of all qualifying players reaches at least £500 by the end of the event. If it does not, the pot does not go ahead, no prizes are paid, and purchases are not refunded. You keep everything you bought.
+          </li>
+          <li>
+            <span className="font-bold text-gray-200">Prizes.</span> If the pot goes ahead, the {SHOWDOWN_WINNER_COUNT} highest qualifying spenders each win {wholeMoney(SHOWDOWN_PRIZE_TIERS[0])}. If fewer than {SHOWDOWN_WINNER_COUNT} players qualify, the full £500 is split equally between the players who did.
+          </li>
+          <li>
+            <span className="font-bold text-gray-200">Ranking.</span> Players are ranked by their total spend during the event. Ties are decided by the number of payments, then alphabetically by username.
+          </li>
+          <li>
+            <span className="font-bold text-gray-200">Refunds and chargebacks.</span> Refunded or charged-back payments do not count towards your total, and they may disqualify you.
+          </li>
+          <li>
+            <span className="font-bold text-gray-200">Payouts.</span> Winners are contacted after the event closes. Prizes are paid as cash and cannot be swapped for store credit unless agreed with the winner.
+          </li>
+          <li>
+            <span className="font-bold text-gray-200">Fair play.</span> RR1 RustySpoons Remastered may disqualify anyone who abuses the event, uses fraudulent payments or breaks the server rules. Our decision on results is final.
+          </li>
+        </ol>
       </section>
 
       {/* FOOTER */}
@@ -384,7 +560,7 @@ export default function ChristmasShowdownPage() {
             RR1 RustySpoons Remastered
           </p>
           <p className="mx-auto mt-4 max-w-3xl text-xs leading-6 text-gray-600">
-            Planned event dates and prize information are subject to the final published terms. The event is not open and no purchases are currently being counted. Official eligibility, entry, refund and prize conditions will be published before any launch.
+            The top {SHOWDOWN_WINNER_COUNT} qualifying spenders win {wholeMoney(SHOWDOWN_PRIZE_TIERS[0])} each. You must spend at least {wholeMoney(SHOWDOWN_MIN_SPEND)} to qualify, and the £500 pot only goes ahead if qualifying spend reaches £500. See the terms above. Planned event dates and prize information are subject to the final published terms. The event is not open and no purchases are currently being counted. Official eligibility, entry, refund and prize conditions will be published before any launch.
           </p>
         </div>
       </footer>
