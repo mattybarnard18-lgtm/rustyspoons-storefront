@@ -1,94 +1,88 @@
 import { NextRequest, NextResponse } from 'next/server';
+import {
+  DISCORD_API_URL,
+  clearStateCookie,
+  createSessionToken,
+  discordRedirectUri,
+  getDiscordCredentials,
+  setSessionCookie,
+  verifyLoginState,
+  withParam,
+} from '@/lib/discord-auth';
 
-const DISCORD_API_URL = 'https://discord.com/api/v10';
 const CLIENT_ID = process.env.DISCORD_CLIENT_ID;
 const CLIENT_SECRET = process.env.DISCORD_CLIENT_SECRET;
 
+export const dynamic = 'force-dynamic';
+
+/**
+ * Discord sends players back here after they approve the login.
+ * The state is checked against a short-lived cookie set by /api/auth/discord/login,
+ * then the player is signed in with a signed session cookie and sent back to the
+ * page they came from. Their Discord ID is also passed along so checkout can fill it in.
+ */
 export async function GET(request: NextRequest) {
+  const origin = request.nextUrl.origin;
+  const code = request.nextUrl.searchParams.get('code');
+  const returnTo = verifyLoginState(request, request.nextUrl.searchParams.get('state'));
+
+  const fail = (reason: string) => {
+    const response = NextResponse.redirect(
+      withParam(returnTo || '/', 'discord_error', reason, origin),
+    );
+    clearStateCookie(response);
+    return response;
+  };
+
+  if (!returnTo) return fail('invalid_state');
+  if (request.nextUrl.searchParams.get('error')) return fail('cancelled');
+  if (!code) return fail('no_code');
+
+  const { clientId, clientSecret, configured } = getDiscordCredentials();
+  if (!configured) return fail('not_configured');
+
   try {
-    const code = request.nextUrl.searchParams.get('code');
-    const state = request.nextUrl.searchParams.get('state');
-    
-    // Parse state to extract origin (format: origin|returnPath or just origin)
-    let baseOrigin = request.nextUrl.origin;
-    let returnPath = '/checkout';
-    
-    if (state && state.includes('|')) {
-      const parts = state.split('|');
-      baseOrigin = parts[0];
-      if (parts.length === 2) {
-        returnPath = parts[1];
-      }
-    } else if (state) {
-      baseOrigin = state;
-    }
-    
-    if (!code) {
-      return NextResponse.redirect(
-        new URL('/checkout?discord_error=no_code', baseOrigin)
-      );
-    }
-
-    const redirectUri = `${baseOrigin}/api/oauth/discord/callback`;
-
-    // Exchange code for access token
     const tokenResponse = await fetch(`${DISCORD_API_URL}/oauth2/token`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({
-        client_id: CLIENT_ID || '',
-        client_secret: CLIENT_SECRET || '',
+        client_id: clientId,
+        client_secret: clientSecret,
         code,
         grant_type: 'authorization_code',
-        redirect_uri: redirectUri,
+        redirect_uri: discordRedirectUri(request),
       }),
     });
+    if (!tokenResponse.ok) return fail('token_exchange');
 
-    if (!tokenResponse.ok) {
-      const errorText = await tokenResponse.text();
-      return NextResponse.redirect(
-        new URL('/checkout?discord_error=token_exchange', baseOrigin)
-      );
-    }
+    const { access_token: accessToken } = await tokenResponse.json();
 
-    const tokenData = await tokenResponse.json();
-    const accessToken = tokenData.access_token;
-
-    // Get user info
     const userResponse = await fetch(`${DISCORD_API_URL}/users/@me`, {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
-
-    if (!userResponse.ok) {
-      const errorText = await userResponse.text();
-      return NextResponse.redirect(
-        new URL('/checkout?discord_error=get_user', baseOrigin)
-      );
-    }
+    if (!userResponse.ok) return fail('get_user');
 
     const userData = await userResponse.json();
-    
-    // Use returnPath that was parsed at the beginning
-    const redirectUrl = new URL(returnPath, baseOrigin);
-    redirectUrl.searchParams.set('discord_id', userData.id);
-    
-    // Redirect back with Discord ID in URL
-    return NextResponse.redirect(redirectUrl);
-  } catch (error) {
-    console.error('❌ Discord OAuth error:', error);
-    
-    // Try to extract origin from state if available
-    const state = request.nextUrl.searchParams.get('state');
-    let baseOrigin = request.nextUrl.origin;
-    if (state && state.includes('|')) {
-      baseOrigin = state.split('|')[0];
-    } else if (state) {
-      baseOrigin = state;
+    const token = createSessionToken({
+      id: String(userData.id),
+      username: String(userData.username ?? ''),
+      globalName: userData.global_name ?? null,
+      avatar: userData.avatar ?? null,
+    });
+    if (!token) return fail('not_configured');
+
+    const redirectUrl = new URL(returnTo, origin);
+    if (redirectUrl.pathname === '/checkout') {
+      redirectUrl.searchParams.set('discord_id', String(userData.id));
     }
-    
-    return NextResponse.redirect(
-      new URL('/checkout?discord_error=unknown', baseOrigin)
-    );
+
+    const response = NextResponse.redirect(redirectUrl);
+    setSessionCookie(response, token);
+    clearStateCookie(response);
+    return response;
+  } catch (error) {
+    console.error('Discord login error:', error);
+    return fail('unknown');
   }
 }
 
