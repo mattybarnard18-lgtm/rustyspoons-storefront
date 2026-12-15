@@ -9,6 +9,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import type { CheckoutUser, ProductDetailed } from '@/lib/schemas';
 import { openTip4ServCheckout, type Tip4ServProductSimple } from '@/lib/tip4serv';
 import { convertCustomFieldsForApi } from '@/lib/cart-utils';
+import { discordLoginUrl, useDiscordUser } from '@/hooks/use-discord-user';
 
 const IDENTIFIER_LABELS: Record<string, string> = {
   email: 'Email Address',  username: 'Username',  minecraft_username: 'Minecraft Username',
@@ -58,6 +59,7 @@ function CheckoutContent() {
   const [legalConsent, setLegalConsent] = useState(false);
   const [consentError, setConsentError] = useState(false);
   const [isHydrated, setIsHydrated] = useState(false);
+  const { user: discordUser } = useDiscordUser();
   const [isRedirecting, setIsRedirecting] = useState(false);
 
   const requiredIdentifiers = identifiersData?.identifiers || [];
@@ -80,6 +82,17 @@ function CheckoutContent() {
     
     setIsHydrated(true);
   }, []);
+
+  // Fill in the Discord ID for players who are logged in with Discord
+  useEffect(() => {
+    if (!isHydrated || !discordUser?.id) return;
+    setFormData(prev => {
+      if (prev.discord_id) return prev;
+      const updated = { ...prev, discord_id: discordUser.id };
+      localStorage.setItem('checkout_form_data', JSON.stringify(updated));
+      return updated;
+    });
+  }, [isHydrated, discordUser?.id]);
 
   // Handle OAuth callbacks
   useEffect(() => {
@@ -459,14 +472,7 @@ function CheckoutContent() {
                                 <button
                                   type="button"
                                   onClick={() => {
-                                    const clientId = process.env.NEXT_PUBLIC_DISCORD_CLIENT_ID || '';
-                                    // Build redirect from current origin so it matches the domain the user is on
-                                    const redirectUri = `${window.location.origin}/api/oauth/discord/callback`;
-                                    // Include current path in state so callback knows where to return
-                                    const returnPath = window.location.pathname + window.location.search;
-                                    const state = `${window.location.origin}|${returnPath}`; // format: origin|path
-                                    const discordUrl = `https://discord.com/api/oauth2/authorize?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=identify&state=${encodeURIComponent(state)}`;
-                                    window.location.href = discordUrl;
+                                    window.location.href = discordLoginUrl('/checkout');
                                   }}
                                   className="px-4 py-3 rounded-lg bg-[#5865F2] hover:bg-[#4752C4] text-white font-semibold transition-colors whitespace-nowrap flex items-center gap-2"
                                 >

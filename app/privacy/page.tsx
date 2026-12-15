@@ -86,6 +86,12 @@ export default function PrivacyPage() {
           secure checkout.
         </p>
         <p>
+          If you choose <strong>Log in with Discord</strong>, we set a login cookie that keeps you signed in for up to 30 days. It
+          holds your Discord user ID, username and avatar so the site can show who you are and fill in your Discord ID at checkout.
+          We only ask Discord for your basic profile (no email, servers or messages) and do not store your Discord password or
+          access token. Choosing <strong>Log out</strong> removes the cookie.
+        </p>
+        <p>
           We do <strong>not</strong> use analytics, advertising or tracking cookies. If we ever add them, we will ask for your
           consent first and you will be able to change your choice at any time through <strong>Cookie settings</strong> in the footer.
         </p>

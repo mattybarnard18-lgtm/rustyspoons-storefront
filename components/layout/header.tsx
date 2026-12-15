@@ -17,6 +17,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useStore } from '@/hooks/use-api';
 import { useCart } from '@/hooks/use-cart';
 import type { Store } from '@/lib/schemas';
+import { DiscordLoginButton } from '@/components/auth/discord-login';
 
 interface HeaderProps {
   initialStore?: Store | null;
@@ -141,6 +142,8 @@ export function Header({ initialStore }: HeaderProps) {
               Discord
             </a>
 
+            <DiscordLoginButton />
+
             <Link href="/cart" className="btn btn-glass h-10 px-4">
               <ShoppingCart size={16} />
               Cart
@@ -152,6 +155,8 @@ export function Header({ initialStore }: HeaderProps) {
 
           {/* MOBILE ACTIONS */}
           <div className="flex items-center gap-2 md:hidden">
+            <DiscordLoginButton compact />
+
             <Link
               href="/cart"
               aria-label={`Cart, ${cartItemCount} items`}
