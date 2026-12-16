@@ -33,6 +33,29 @@ Monthly kits last 31 days from payment and are extended on each renewal. Lifetim
 stop working straight away. If a payment is lower than the price the builder quoted, the kit is set to `review` and
 can't be claimed until staff sort it out.
 
+## Item Store (`/item-store`)
+
+The Item Store sells every custom kit builder item one-off, in any amount. Each order is delivered once with the same
+`/claim` command.
+
+1. The player fills a basket on `/item-store` and logs in with Discord. Checkout calls `POST /api/item-store/orders`,
+   which prices the basket on the server and saves it against their Discord account and gamertag with a code like
+   `RSI-AB12CD34`.
+2. The site adds the Tip4Serv product `item-store-order` to the cart, with the order total as the donation amount and
+   the code in the `order_code` custom field.
+3. When the payment webhook arrives, any order code in the basket marks that order paid. If the payment is lower than
+   the order total, the order is held for staff review. Refunds stop it being claimed.
+4. `/kits` lists the player's orders. `/claim` delivers every ready order (and ready kit); `/claim order:<number>` claims
+   just one. If nothing could be given (player offline, server down), the order stays ready. If only some items
+   arrived, it is marked delivered so nothing is given twice, and the player is asked to open a ticket.
+
+**Tip4Serv setup:** create a product with the slug `item-store-order`. Make it a **donation** product (with a minimum of £2 or
+less), not a subscription, and add one text custom field with the marker `order_code`. Put it in any category: the
+site hides it from the shop grid. Delivery is done by the bot, so give it no Tip4Serv commands.
+
+Prices, bulk discounts, bundles and the minimum order are in `lib/item-store.ts` (`ITEM_STORE_MULTIPLIER` is the
+markup over the kit builder's per-claim price).
+
 ## Settings
 
 | Variable | Purpose |

@@ -29,6 +29,7 @@ const navigation: {
 }[] = [
   { label: 'Home', href: '/' },
   { label: 'Shop', href: '/shop' },
+  { label: 'Item Store', href: '/item-store' as Route },
   { label: 'Prize Spins', href: '/prize-spins' as Route },
   { label: 'Christmas Showdown', href: '/christmas-showdown' as Route },
   { label: 'Top Supporters', href: '/top-supporters' },

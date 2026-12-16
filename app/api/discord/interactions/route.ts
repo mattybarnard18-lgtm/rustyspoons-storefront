@@ -48,18 +48,22 @@ export async function POST(request: NextRequest) {
 
   const interaction = JSON.parse(body) as Interaction;
 
+  // Keep the slash commands up to date: when Discord pings (the endpoint URL is
+  // saved) and on the first command after a deploy, so new options show up.
+  // Only commands that changed are sent to Discord.
+  if (!commandsRegistered) {
+    commandsRegistered = true;
+    after(async () => {
+      try {
+        await registerCommands();
+      } catch (error) {
+        commandsRegistered = false;
+        console.error("Registering Discord commands failed:", error instanceof Error ? error.message : error);
+      }
+    });
+  }
+
   if (interaction.type === PING) {
-    // Discord pings when the endpoint URL is saved: make sure the slash commands exist.
-    if (!commandsRegistered) {
-      after(async () => {
-        try {
-          await registerCommands();
-          commandsRegistered = true;
-        } catch (error) {
-          console.error("Registering Discord commands failed:", error instanceof Error ? error.message : error);
-        }
-      });
-    }
     return NextResponse.json({ type: PING });
   }
 
