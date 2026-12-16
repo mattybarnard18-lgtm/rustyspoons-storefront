@@ -12,6 +12,7 @@ import {
   ShoppingBag,
   Sparkles,
   Trophy,
+  Wrench,
 } from "lucide-react";
 
 import { ProductsGrid } from "@/components/home/products-grid";
@@ -171,6 +172,11 @@ export default function HomePage() {
               <MessageCircle className="h-4 w-4" />
               Join the Discord
             </a>
+
+            <Link href="/custom" className="btn btn-glass">
+              <Wrench className="h-4 w-4 text-[var(--primary)]" />
+              Custom kit builder
+            </Link>
 
             <a href="#servers" className="btn btn-ghost">
               Find the server
