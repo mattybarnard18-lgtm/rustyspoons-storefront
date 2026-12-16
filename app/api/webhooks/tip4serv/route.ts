@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { getDatabase } from "@netlify/database";
+import { recordKitOrders, revokeKitOrders } from "@/lib/kit-delivery";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -280,6 +281,26 @@ export async function POST(request: NextRequest) {
 
     if (isPayment) {
       if (Number(data.type ?? 1) !== 1) {
+        // Subscriptions aren't counted in the payment ledger, but monthly
+        // custom kits are subscriptions and still need to reach the game.
+        const refunded = await client.query(
+          `SELECT 1 FROM public.tip4serv_events
+           WHERE payment_id = $1
+             AND event_type IN ('payment.refund', 'payment.refunded')
+           LIMIT 1`,
+          [paymentId]
+        );
+        const subDate = payload.created_at ? new Date(payload.created_at) : new Date();
+
+        await recordKitOrders(client, {
+          paymentId,
+          data: data as Record<string, unknown>,
+          mode,
+          paidAt: Number.isNaN(subDate.getTime()) ? new Date() : subDate,
+          isSubscription: true,
+          alreadyRefunded: (refunded.rowCount ?? 0) > 0,
+        });
+
         await client.query(
           `UPDATE public.tip4serv_events
            SET processing_status = 'processed',
@@ -399,6 +420,15 @@ export async function POST(request: NextRequest) {
           JSON.stringify(items),
         ]
       );
+
+      await recordKitOrders(client, {
+        paymentId,
+        data: data as Record<string, unknown>,
+        mode,
+        paidAt,
+        isSubscription: false,
+        alreadyRefunded,
+      });
     }
 
     if (isRefund) {
@@ -410,6 +440,8 @@ export async function POST(request: NextRequest) {
          WHERE payment_id = $1`,
         [paymentId]
       );
+
+      await revokeKitOrders(client, paymentId);
     }
 
     await client.query(
