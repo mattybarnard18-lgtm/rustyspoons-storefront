@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { getDatabase } from "@netlify/database";
 import { recordKitOrders, revokeKitOrders } from "@/lib/kit-delivery";
+import { recordItemOrderPayment, revokeItemOrders } from "@/lib/item-orders";
 import { announceTierUp, claimTierUp } from "@/lib/loyalty";
 
 export const runtime = "nodejs";
@@ -432,6 +433,14 @@ export async function POST(request: NextRequest) {
         alreadyRefunded,
       });
 
+      await recordItemOrderPayment(client, {
+        paymentId,
+        data: data as Record<string, unknown>,
+        mode,
+        paidAt,
+        alreadyRefunded,
+      });
+
       // Loyalty tiers only count live payments.
       const discordId = user?.discord_id?.trim();
       if (mode === "live" && !alreadyRefunded && discordId) {
@@ -451,6 +460,7 @@ export async function POST(request: NextRequest) {
       );
 
       await revokeKitOrders(client, paymentId);
+      await revokeItemOrders(client, paymentId);
     }
 
     await client.query(

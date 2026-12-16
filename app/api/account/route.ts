@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@netlify/database";
 import { readSession } from "@/lib/discord-auth";
 import { listKits } from "@/lib/kit-delivery";
+import { listItemOrders, type ItemOrder } from "@/lib/item-orders";
 import { LOYALTY_TIERS, customerKeyFor, loyaltySummary, qualifyingSpend } from "@/lib/loyalty";
 
 export const runtime = "nodejs";
@@ -16,7 +17,7 @@ export async function GET(request: NextRequest) {
   const key = customerKeyFor(user.id);
   const client = await getDatabase().pool.connect();
   try {
-    const [spend, payments, kits] = await Promise.all([
+    const [spend, payments, kits, orders] = await Promise.all([
       qualifyingSpend(client, key),
       client.query(
         `SELECT payment_id, amount, currency, payment_status, paid_at, mode, items
@@ -25,6 +26,7 @@ export async function GET(request: NextRequest) {
         [key]
       ),
       listKits(client, { discordId: user.id }),
+      listItemOrders(client, user.id, { limit: 30 }),
     ]);
 
     return NextResponse.json(
@@ -52,6 +54,16 @@ export async function GET(request: NextRequest) {
           playerName: k.player_name,
           test: k.test_purchase,
           items: k.items,
+        })),
+        orders: (orders as ItemOrder[]).map((o) => ({
+          id: o.order_id,
+          status: o.status,
+          playerName: o.player_name,
+          total: o.total,
+          paidAt: o.paid_at,
+          claimedAt: o.claimed_at,
+          test: o.test_purchase,
+          items: o.items,
         })),
       },
       { headers: noStore }

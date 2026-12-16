@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { Check, ChevronRight, Crown, Lock, Package, Receipt } from 'lucide-react';
+import { Boxes, Check, ChevronRight, Crown, Lock, Package, Receipt } from 'lucide-react';
 
 import {
   discordAvatarUrl,
@@ -42,6 +42,24 @@ type AccountData = {
     test: boolean;
     items: { name: string; quantity: number }[];
   }[];
+  orders?: {
+    id: number;
+    status: string;
+    playerName: string;
+    total: number;
+    paidAt: string | null;
+    claimedAt: string | null;
+    test: boolean;
+    items: { name: string; quantity: number }[];
+  }[];
+};
+
+const ORDER_STATUS: Record<string, [string, string]> = {
+  paid: ['Ready to claim', 'text-[var(--green)]'],
+  delivering: ['Being delivered', 'text-[var(--accent)]'],
+  claimed: ['Delivered', 'text-[#8b8b96]'],
+  review: ['Held for review', 'text-[var(--accent)]'],
+  revoked: ['Refunded', 'text-[#ff5d5d]'],
 };
 
 const gbp = (v: number, currency = 'GBP') =>
@@ -216,6 +234,51 @@ export default function AccountPage() {
               );
             })}
             <p className="text-xs text-[#8b8b96]">Claim your kits in Discord with <code className="text-white">/claim</code> while you’re on the server.</p>
+          </ul>
+        )}
+      </Card>
+
+      {/* Item Store orders */}
+      <Card>
+        <div className="flex items-center gap-2">
+          <Boxes size={16} className="text-[var(--primary)]" />
+          <h2 className="font-bold text-white">Item Store orders</h2>
+        </div>
+        {!data ? (
+          <p className="mt-3 text-sm text-[#8b8b96]">{isLoading ? 'Loading…' : '—'}</p>
+        ) : !data.orders?.length ? (
+          <p className="mt-3 text-sm text-[#a6a6b0]">
+            No Item Store orders yet. <Link href="/item-store" className="text-[var(--primary)] hover:underline">Open the Item Store</Link>.
+          </p>
+        ) : (
+          <ul className="mt-4 space-y-3">
+            {data.orders.map((order) => {
+              const [label, color] = ORDER_STATUS[order.status] ?? [order.status, 'text-[#a6a6b0]'];
+              return (
+                <li key={order.id} className="rounded-xl border border-white/[0.06] bg-black/20 p-4">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <p className="font-semibold text-white">
+                      Order #{order.id}
+                      {order.test && <span className="ml-2 text-xs text-[#8b8b96]">(test)</span>}
+                    </p>
+                    <p className={`text-xs font-bold ${color}`}>
+                      {label}
+                      {order.claimedAt && ` · ${date(order.claimedAt)}`}
+                    </p>
+                  </div>
+                  <p className="mt-1 text-xs text-[#8b8b96]">
+                    {gbp(order.total)}
+                    {order.paidAt ? ` · paid ${date(order.paidAt)}` : ''} · goes to {order.playerName}
+                  </p>
+                  <p className="mt-2 text-sm text-[#a6a6b0]">
+                    {order.items.map((i) => `${i.quantity.toLocaleString('en-GB')}× ${i.name}`).join(', ')}
+                  </p>
+                </li>
+              );
+            })}
+            <p className="text-xs text-[#8b8b96]">
+              Claim orders in Discord with <code className="text-white">/claim</code> while you’re on the server. Each order is delivered once.
+            </p>
           </ul>
         )}
       </Card>

@@ -15,6 +15,7 @@ import {
   ChevronDown,
   CornerDownRight,
   ShieldCheck,
+  ArrowRight,
   Zap,
   Crown,
   Repeat,
@@ -25,6 +26,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useState, useEffect, useRef, useCallback } from 'react';
 
 type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'newest';
@@ -268,6 +270,8 @@ export default function ShopPage() {
   const query = searchQuery.trim().toLowerCase();
 
   const filteredProducts = allProducts
+    // Item Store orders are checked out from /item-store, never bought directly.
+    .filter((product) => product.slug !== 'item-store-order')
     .filter(
       (product) =>
         !query ||
@@ -473,6 +477,26 @@ export default function ShopPage() {
             <AlertCircle className="h-4 w-4 shrink-0" />
             Couldn&apos;t load categories, so all products are shown.
           </div>
+        )}
+
+        {activeTop && `${activeTop.slug} ${activeTop.name}`.toLowerCase().includes('item') && (
+          <Link
+            href="/item-store"
+            className="group mb-8 flex flex-col gap-4 overflow-hidden rounded-2xl border border-[var(--primary)]/40 bg-gradient-to-r from-[var(--primary)]/20 via-[#15151a] to-[#111114] p-5 transition hover:border-[var(--primary)] sm:flex-row sm:items-center sm:justify-between sm:p-6"
+          >
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--primary)]">New · Full Item Store</p>
+              <p className="font-display mt-1 text-xl font-extrabold uppercase text-white sm:text-2xl">
+                Buy any item, any amount. Claim it with /claim.
+              </p>
+              <p className="mt-1 text-sm text-[#a6a6b0]">
+                Every item from the kit builder, bulk discounts up to 20%, delivered in game from Discord.
+              </p>
+            </div>
+            <span className="btn btn-primary h-11 shrink-0 px-5">
+              Open the Item Store <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
+            </span>
+          </Link>
         )}
 
         {headerCategory && (
