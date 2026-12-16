@@ -5,6 +5,7 @@ import { getDatabase } from "@netlify/database";
 import { recordKitOrders, revokeKitOrders } from "@/lib/kit-delivery";
 import { recordItemOrderPayment, revokeItemOrders } from "@/lib/item-orders";
 import { announceTierUp, claimTierUp } from "@/lib/loyalty";
+import { recordStoreSpecials } from "@/lib/store-specials";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -434,6 +435,14 @@ export async function POST(request: NextRequest) {
       });
 
       await recordItemOrderPayment(client, {
+        paymentId,
+        data: data as Record<string, unknown>,
+        mode,
+        paidAt,
+        alreadyRefunded,
+      });
+
+      await recordStoreSpecials(client, {
         paymentId,
         data: data as Record<string, unknown>,
         mode,

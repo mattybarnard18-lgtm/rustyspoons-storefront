@@ -268,7 +268,7 @@ export default function AccountPage() {
                   </div>
                   <p className="mt-1 text-xs text-[#8b8b96]">
                     {gbp(order.total)}
-                    {order.paidAt ? ` · paid ${date(order.paidAt)}` : ''} · goes to {order.playerName}
+                    {order.paidAt ? ` · paid ${date(order.paidAt)}` : ''} · goes to {order.playerName || 'the gamertag you give /claim'}
                   </p>
                   <p className="mt-2 text-sm text-[#a6a6b0]">
                     {order.items.map((i) => `${i.quantity.toLocaleString('en-GB')}× ${i.name}`).join(', ')}

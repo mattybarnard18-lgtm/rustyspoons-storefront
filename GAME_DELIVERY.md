@@ -49,6 +49,13 @@ The Item Store sells every custom kit builder item one-off, in any amount. Each 
    just one. If nothing could be given (player offline, server down), the order stays ready. If only some items
    arrived, it is marked delivered so nothing is given twice, and the player is asked to open a ticket.
 
+**Tip4Serv "Store specials":** the plain Tip4Serv products in the ITEM STORE category (1x Supply Signal, 1x Test
+Generator, 50x Rockets, 25x Timed Explosive Charge, 500k Wood/Stones/Metal Fragments, 75k High Quality Metal) have no
+Tip4Serv delivery commands. When one is paid, the webhook saves it as a ready Item Store order for the buyer's Discord
+account, and they receive it with `/claim`. The mapping from Tip4Serv product to game items is in
+`lib/store-specials.ts`; add a line there when you add a new item product. If the payment carries no gamertag, `/claim`
+asks the player for one. ALL KIT TIMERS RESET is not handled by the site.
+
 **Tip4Serv setup:** create a product with the slug `item-store-order`. Make it a **donation** product (with a minimum of £2 or
 less), not a subscription, and add one text custom field with the marker `order_code`. Put it in any category: the
 site hides it from the shop grid. Delivery is done by the bot, so give it no Tip4Serv commands.
