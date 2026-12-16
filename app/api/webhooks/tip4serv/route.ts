@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { getDatabase } from "@netlify/database";
 import { recordKitOrders, revokeKitOrders } from "@/lib/kit-delivery";
+import { announceTierUp, claimTierUp } from "@/lib/loyalty";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -257,6 +258,7 @@ export async function POST(request: NextRequest) {
 
   const db = getDatabase();
   const client = await db.pool.connect();
+  let tierUp: { discordId: string; tier: number } | null = null;
 
   try {
     await client.query("BEGIN");
@@ -429,6 +431,13 @@ export async function POST(request: NextRequest) {
         isSubscription: false,
         alreadyRefunded,
       });
+
+      // Loyalty tiers only count live payments.
+      const discordId = user?.discord_id?.trim();
+      if (mode === "live" && !alreadyRefunded && discordId) {
+        const tier = await claimTierUp(client, discordId, paymentId);
+        if (tier) tierUp = { discordId, tier };
+      }
     }
 
     if (isRefund) {
@@ -453,6 +462,12 @@ export async function POST(request: NextRequest) {
     );
 
     await client.query("COMMIT");
+
+    if (tierUp) {
+      await announceTierUp(tierUp.discordId, tierUp.tier).catch((error) =>
+        console.error("Discord tier-up post failed:", error)
+      );
+    }
 
     return NextResponse.json({
       received: true,

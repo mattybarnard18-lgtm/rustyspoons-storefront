@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, LogOut } from 'lucide-react';
+import Link from 'next/link';
+import type { Route } from 'next';
+import { ChevronDown, LogOut, UserRound } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 
 import {
@@ -111,6 +113,15 @@ export function DiscordLoginButton({ compact = false }: { compact?: boolean }) {
                 <p className="truncate text-xs text-[#8b8b96]">@{user.username}</p>
               </div>
             </div>
+            <Link
+              href={'/account' as Route}
+              role="menuitem"
+              onClick={() => setOpen(false)}
+              className="flex w-full items-center gap-2 border-b border-white/[0.06] px-3 py-3 text-left text-sm text-[#a6a6b0] transition-colors hover:bg-white/[0.04] hover:text-white"
+            >
+              <UserRound size={15} />
+              My account
+            </Link>
             <button
               type="button"
               role="menuitem"
