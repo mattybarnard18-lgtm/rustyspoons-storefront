@@ -47,7 +47,7 @@ export async function GET() {
       connected: status === 'started',
       status,
       game: gameserver.game_human || gameserver.game || 'Rust',
-      maxPlayers: gameserver.slots ?? 100,
+      maxPlayers: gameserver.slots ?? 200,
     });
 
   } catch (error) {
@@ -58,7 +58,7 @@ export async function GET() {
         connected: false,
         status: 'unknown',
         game: 'Rust',
-        maxPlayers: 100,
+        maxPlayers: 200,
         error: error instanceof Error ? error.message : String(error),
       },
       { status: 503 }

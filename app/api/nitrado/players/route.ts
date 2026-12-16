@@ -54,7 +54,7 @@ export async function GET() {
 
     const players = Number(match[1]);
 
-    if (!Number.isInteger(players) || players < 0 || players > 100) {
+    if (!Number.isInteger(players) || players < 0 || players > 200) {
       throw new Error("Discord player count is outside the expected range");
     }
 
@@ -62,7 +62,7 @@ export async function GET() {
       {
         success: true,
         players,
-        maxPlayers: 100,
+        maxPlayers: 200,
         channelName,
         updatedAt: new Date().toISOString(),
       },
