@@ -2,6 +2,26 @@
 
 Custom kit builder orders are delivered in game by the Discord bot's claim command.
 
+## Built-in Discord bot
+
+The site runs the bot itself, so there's nothing extra to host. Discord sends slash commands to
+`https://rustyspoons-store.uk/api/discord/interactions`, and the site delivers kits straight to the Rust Console
+server over WebRcon. The server address and RCON password are read from Nitrado with `NITRADO_API_TOKEN` and
+`NITRADO_SERVICE_ID`.
+
+- `/kits` lists the player's kits, their status, and when each can next be claimed.
+- `/claim [kit] [gamertag]` checks that the player is online, runs the give commands and reports the result.
+  If the server is unreachable, the player is offline or nothing could be given, the cooldown isn't used. If only
+  some items arrive, the cooldown is kept so nothing gets duplicated, and the player is asked to open a ticket.
+  All replies are only visible to the person who ran the command.
+
+**Setup:** in the Discord Developer Portal, open the application whose token is in `DISCORD_BOT_TOKEN`. Under
+General Information, set **Interactions Endpoint URL** to the URL above and save. Discord checks the URL straight
+away, and the site then creates the `/kits` and `/claim` commands on its own. The public key is read from Discord
+with the bot token. `DISCORD_PUBLIC_KEY` can be set to override it.
+
+The HTTP endpoints below are still available for any other bot or tool.
+
 1. A player buys a kit at `/custom`. Tip4Serv sends the payment webhook, and the site stores the kit against the
    player's Discord ID and in-game name.
 2. The player runs the bot's claim command. The bot calls `POST /api/game-delivery/claim`.
