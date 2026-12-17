@@ -66,6 +66,16 @@ days left isn't extended again.
 
 **Tip4Serv webhook events to enable:** `payment.success`, `payment.free`, `payment.refund` and `subscription.renewed`,
 all sent to `https://rustyspoons-store.uk/api/webhooks/tip4serv`.
+**Tip4Serv "Store specials":** the plain Tip4Serv products in the ITEM STORE category (1x Supply Signal, 1x Test
+Generator, 50x Rockets, 25x Timed Explosive Charge, 500k Wood/Stones/Metal Fragments, 75k High Quality Metal) have no
+Tip4Serv delivery commands. When one is paid, the webhook saves it as a ready Item Store order for the buyer's Discord
+account, and they receive it with `/claim`. The mapping from Tip4Serv product to game items is in
+`lib/store-specials.ts`; add a line there when you add a new item product. If the payment carries no gamertag, `/claim`
+asks the player for one. ALL KIT TIMERS RESET is not handled by the site.
+
+**Tip4Serv setup:** create a product with the slug `item-store-order`. Make it a **donation** product (with a minimum of £2 or
+less), not a subscription, and add one text custom field with the marker `order_code`. Put it in any category: the
+site hides it from the shop grid. Delivery is done by the bot, so give it no Tip4Serv commands.
 
 Prices, bulk discounts, bundles and the minimum order are in `lib/item-store.ts` (`ITEM_STORE_MULTIPLIER` is the
 markup over the kit builder's per-claim price).

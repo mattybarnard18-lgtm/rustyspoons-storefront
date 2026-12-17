@@ -193,7 +193,7 @@ export async function kitsReply(db: DbClient, discordId: string) {
       blocks.push(
         [
           `**Order #${order.order_id}**${order.test_purchase ? " (test)" : ""} · ${ORDER_STATUS_TEXT[order.status] ?? order.status}${order.claimed_at ? ` ${when(order.claimed_at)}` : ""}`,
-          `Goes to ${order.player_name} · ${itemList(order.items)}`,
+          `Goes to ${order.player_name || "the gamertag you give /claim"} · ${itemList(order.items)}`,
         ].join("\n")
       );
     }
@@ -292,6 +292,11 @@ export async function claimReply(db: DbClient, interaction: Interaction, discord
       }
 
       if (readyOrders.length) {
+        if (!deliverTo) {
+          for (const order of readyOrders.filter((o) => !o.player_name)) {
+            lines.push(`❔ **Order #${order.order_id}** has no gamertag saved. Run \`/claim gamertag:<your gamertag>\`.`);
+          }
+        }
         const claims = await claimItemOrders(db, { discordId, orderId, deliverTo });
         for (const claim of claims) {
           const label = `Order #${claim.order.order_id}`;

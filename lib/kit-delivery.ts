@@ -127,7 +127,7 @@ function kitOrdersFrom(basket: unknown[], isSubscription: boolean): KitOrder[] {
   return orders;
 }
 
-function playerNameFrom(data: Record<string, unknown>): string | null {
+export function playerNameFrom(data: Record<string, unknown>): string | null {
   const fields: Fields = new Map();
   collectFields(data.user, fields);
   collectFields(data.basket ?? data.products, fields);

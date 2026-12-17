@@ -224,6 +224,8 @@ export async function claimItemOrders(
     const claims = [];
     for (const order of rows) {
       const player = cleanName(opts.deliverTo || order.player_name).slice(0, 64);
+      // No gamertag saved (bought as a plain Tip4Serv product): leave it ready.
+      if (!player) continue;
       const commands = buildCommands(player, order.items);
       const inserted = await client.query(
         `INSERT INTO public.item_store_claims (order_id, player_name, commands)
