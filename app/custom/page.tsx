@@ -29,6 +29,8 @@ import {
 
 import { useCart } from "@/hooks/use-cart";
 import { useProduct } from "@/hooks/use-api";
+import { discordLoginUrl, useDiscordUser } from "@/hooks/use-discord-user";
+import { CUSTOM_KIT_PRODUCT_SLUG } from "@/lib/checkout-products";
 import {
   CATEGORIES,
   COOLDOWNS,
@@ -62,7 +64,6 @@ import {
 } from "@/lib/custom-kit";
 
 // Tip4Serv product that custom kits are sold through.
-const CUSTOM_KIT_PRODUCT_SLUG = "custom-kit";
 const DRAFT_KEY = "rustyspoons-custom-kit-draft";
 
 const gbp = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
@@ -117,6 +118,8 @@ function ItemIcon({ code, name, className = "" }: { code: string; name: string; 
 export default function CustomKitPage() {
   const { data: product, isLoading: productLoading, isError: productMissing } = useProduct(CUSTOM_KIT_PRODUCT_SLUG, true);
   const addItem = useCart((s) => s.addItem);
+  const setDonation = useCart((s) => s.updateDonationAmount);
+  const { user, loginEnabled } = useDiscordUser();
 
   const [draft, setDraft] = useState<KitDraft>(emptyDraft);
   const [ready, setReady] = useState(false);
@@ -371,28 +374,45 @@ export default function CustomKitPage() {
     say("Kit emptied. Undo brings it back.");
   };
 
-  const addToCart = () => {
+  const addToCart = async () => {
     if (!quote?.ok) return;
     if (!product) return say("Custom kits aren't available to buy right now. Please try again later or ask in the Discord.");
+    // The kit is saved against the player's Discord account, so the payment
+    // can be matched back to it and /claim knows whose kit it is.
+    if (!user) {
+      if (loginEnabled === false) return say("Discord login is down right now. Please try again later.");
+      window.location.href = discordLoginUrl("/custom");
+      return;
+    }
     setBusy(true);
-    setTimeout(() => {
-      // These names must match the custom fields set up on the Tip4Serv product.
-      addItem(
-        product,
-        1,
-        {
-          kit_name: quote.name,
-          kit_plan: draft.plan,
-          kit_cooldown: String(draft.cooldownHours),
-          kit_layout: JSON.stringify(draft.layout),
-          kit_price_gbp: (quote.price / 100).toFixed(2),
-        },
-        isLifetime ? "onetime" : "recurring",
-      );
-      setBusy(false);
+    try {
+      let gamertag = "";
+      try {
+        gamertag = localStorage.getItem("rustyspoons-gamertag") || "";
+      } catch {
+        // storage blocked
+      }
+      const res = await fetch("/api/custom-kit/checkouts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ draft, gamertag }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.checkoutId) {
+        say(data?.error || "Couldn't add the kit. Try again in a minute.");
+        return;
+      }
+      // Kept in the cart only, so two different kits stay separate lines.
+      const fields = { kit_checkout: String(data.checkoutId), kit_name: quote.name };
+      addItem(product, 1, fields, isLifetime ? "onetime" : "recurring");
+      setDonation(product.id, Number(data.price), fields);
       setInCart(true);
       say("Kit added to your cart.");
-    }, 450);
+    } catch {
+      say("Couldn't add the kit. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   /* ---------- Render ---------- */
@@ -790,7 +810,7 @@ export default function CustomKitPage() {
                 ) : (
                   <ShoppingBag className="h-4 w-4" />
                 )}
-                {productMissing ? "Custom kits not on sale yet" : productLoading ? "Loading store" : "Add to cart"}
+                {productMissing ? "Custom kits not on sale yet" : productLoading ? "Loading store" : user ? "Add to cart" : "Log in with Discord to buy"}
               </button>
             )}
             <p className="text-[11px] text-[#6e6e78]">

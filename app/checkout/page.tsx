@@ -1,6 +1,7 @@
 'use client';
 
 import { useCart } from '@/hooks/use-cart';
+import { sendsCustomFields } from '@/lib/checkout-products';
 import { useStore, useCheckoutIdentifiers, useCheckout } from '@/hooks/use-api';
 import { ShoppingCart, Loader2, CheckCircle, AlertCircle } from 'lucide-react';
 import { useState, useEffect, useMemo, Suspense } from 'react';
@@ -87,7 +88,8 @@ function CheckoutContent() {
   useEffect(() => {
     if (!isHydrated || !discordUser?.id) return;
     setFormData(prev => {
-      if (prev.discord_id) return prev;
+      // Always the logged-in account: payments are matched to orders by it.
+      if (prev.discord_id === discordUser.id) return prev;
       const updated = { ...prev, discord_id: discordUser.id };
       localStorage.setItem('checkout_form_data', JSON.stringify(updated));
       return updated;
@@ -210,7 +212,7 @@ function CheckoutContent() {
         }
         
         // Handle custom fields - convert marker keys to ID keys
-        if (item.customFields && Object.keys(item.customFields).length > 0) {
+        if (item.customFields && Object.keys(item.customFields).length > 0 && sendsCustomFields(item.product)) {
           const productCustomFields = 'custom_fields' in item.product ? (item.product as ProductDetailed).custom_fields : undefined;
           product.customFields = convertCustomFieldsForApi(item.customFields, productCustomFields);
         }
@@ -309,7 +311,7 @@ function CheckoutContent() {
         };
         
         // Handle custom fields - convert marker keys to ID keys
-        if (item.customFields && Object.keys(item.customFields).length > 0) {
+        if (item.customFields && Object.keys(item.customFields).length > 0 && sendsCustomFields(item.product)) {
           const productCustomFields = 'custom_fields' in item.product ? (item.product as ProductDetailed).custom_fields : undefined;
           product.custom_fields = convertCustomFieldsForApi(item.customFields, productCustomFields);
         }

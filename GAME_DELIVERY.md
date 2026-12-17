@@ -41,14 +41,31 @@ The Item Store sells every custom kit builder item one-off, in any amount. Each 
 1. The player fills a basket on `/item-store` and logs in with Discord. Checkout calls `POST /api/item-store/orders`,
    which prices the basket on the server and saves it against their Discord account and gamertag with a code like
    `RSI-AB12CD34`.
-2. The site adds the Tip4Serv product `item-store-order` to the cart, with the order total as the donation amount and
-   the code in the `order_code` custom field.
-3. When the payment webhook arrives, any order code in the basket marks that order paid. If the payment is lower than
+2. The site adds the Tip4Serv product `item-store-order` to the cart, with the order total as the donation amount.
+3. When the payment webhook arrives, the payment is matched to the order (see below) and the order is marked paid. If the payment is lower than
    the order total, the order is held for staff review. Refunds stop it being claimed.
 4. `/kits` lists the player's orders. `/claim` delivers every ready order (and ready kit); `/claim order:<number>` claims
    just one. If nothing could be given (player offline, server down), the order stays ready. If only some items
    arrived, it is marked delivered so nothing is given twice, and the player is asked to open a ticket.
 
+**Tip4Serv setup (done):** the products `item-store-order` (#112, donation, £2 minimum) and `custom-kit` (#113,
+donation, monthly subscription that can also be bought once) are in the Tip4Serv category "Website checkout". The site
+leaves that category out of its shop lists. Don't hide the category in Tip4Serv: Tip4Serv refuses checkout for products
+in a hidden category. Neither product has Tip4Serv delivery commands, because the bot does the delivery.
+
+**How payments are matched:** Tip4Serv only allows custom fields on its paid Pro plan, so the order code and kit
+contents can't travel with the payment. Instead, the site saves the basket (Item Store) or the kit
+(`POST /api/custom-kit/checkouts`) against the player's Discord account before checkout, and the checkout sends that
+Discord ID to Tip4Serv. When the webhook arrives, each Item Store or Custom kit line is matched to the player's
+pending order or kit for the same amount. If no amount matches, the newest one is used and the underpayment check
+holds it for review. Gift card, coupon and loyalty point discounts count towards the amount, and `payment.free` is
+handled. If the store moves to Tip4Serv Pro and an `order_code` field is added, codes are used first.
+
+Monthly custom kits renew at the builder's price. Each `subscription.renewed` event adds 31 days. A kit with 20 or more
+days left isn't extended again.
+
+**Tip4Serv webhook events to enable:** `payment.success`, `payment.free`, `payment.refund` and `subscription.renewed`,
+all sent to `https://rustyspoons-store.uk/api/webhooks/tip4serv`.
 **Tip4Serv "Store specials":** the plain Tip4Serv products in the ITEM STORE category (1x Supply Signal, 1x Test
 Generator, 50x Rockets, 25x Timed Explosive Charge, 500k Wood/Stones/Metal Fragments, 75k High Quality Metal) have no
 Tip4Serv delivery commands. When one is paid, the webhook saves it as a ready Item Store order for the buyer's Discord

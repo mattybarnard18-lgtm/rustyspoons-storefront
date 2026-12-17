@@ -2,7 +2,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { getDatabase } from "@netlify/database";
-import { recordKitOrders, revokeKitOrders } from "@/lib/kit-delivery";
+import {
+  extendKitSubscription,
+  recordKitOrders,
+  revokeKitOrders,
+} from "@/lib/kit-delivery";
 import { recordItemOrderPayment, revokeItemOrders } from "@/lib/item-orders";
 import { announceTierUp, claimTierUp } from "@/lib/loyalty";
 import { recordStoreSpecials } from "@/lib/store-specials";
@@ -234,13 +238,20 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const isPayment = eventType === "payment.success";
+  // payment.free: fully covered by a gift card, coupon or loyalty points.
+  // (The first payment of a subscription already arrives as payment.success
+  // with data.type 2, so subscription.created isn't handled separately.)
+  const isPayment =
+    eventType === "payment.success" || eventType === "payment.free";
+
+  // Monthly kits renew through their own event, which extends the kit.
+  const isRenewal = eventType === "subscription.renewed";
 
   const isRefund =
     eventType === "payment.refund" ||
     eventType === "payment.refunded";
 
-  if (!isPayment && !isRefund) {
+  if (!isPayment && !isRefund && !isRenewal) {
     return NextResponse.json({
       received: true,
       ignored: true,
@@ -283,6 +294,38 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    if (isRenewal) {
+      const renewDate = payload.created_at ? new Date(payload.created_at) : new Date();
+      const renewedAt = Number.isNaN(renewDate.getTime()) ? new Date() : renewDate;
+      const refunded = await client.query(
+        `SELECT 1 FROM public.tip4serv_events
+         WHERE payment_id = $1
+           AND event_type IN ('payment.refund', 'payment.refunded')
+         LIMIT 1`,
+        [paymentId]
+      );
+      const alreadyRefunded = (refunded.rowCount ?? 0) > 0;
+
+      // A kit we never saw the first payment for is stored now; otherwise
+      // the kits this subscription paid for get another month.
+      const recorded = await recordKitOrders(client, {
+        paymentId,
+        data: data as Record<string, unknown>,
+        mode,
+        paidAt: renewedAt,
+        isSubscription: true,
+        alreadyRefunded,
+        matchCheckouts: false,
+      });
+      if (!recorded && !alreadyRefunded) {
+        await extendKitSubscription(
+          client,
+          paymentId,
+          data as Record<string, unknown>
+        );
+      }
+    }
+
     if (isPayment) {
       if (Number(data.type ?? 1) !== 1) {
         // Subscriptions aren't counted in the payment ledger, but monthly
@@ -321,10 +364,14 @@ export async function POST(request: NextRequest) {
         });
       }
 
-      const amount = Number(data.amount?.total_paid);
+      const amount = Number(
+        data.amount?.total_paid ?? (eventType === "payment.free" ? 0 : NaN)
+      );
 
+      // Free payments may leave the currency out.
       const currency = String(
-        data.amount?.currency || ""
+        data.amount?.currency ||
+          (eventType === "payment.free" ? "GBP" : "")
       ).toUpperCase();
 
       if (
