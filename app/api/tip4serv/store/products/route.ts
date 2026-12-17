@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { fetchFromTip4Serv, apiCache } from '@/lib/api-client';
 import { ProductsResponseSchema } from '@/lib/schemas';
+import { isCheckoutProduct } from '@/lib/checkout-products';
 
 export async function GET(request: NextRequest) {
   try {
@@ -32,7 +33,14 @@ export async function GET(request: NextRequest) {
     }
 
     const data = await response.json();
-    const validated = ProductsResponseSchema.parse(data);
+    const parsed = ProductsResponseSchema.parse(data);
+    // Checkout-only products (Item Store orders, custom kits) aren't shop items.
+    const products = parsed.products.filter((p) => !isCheckoutProduct(p as never));
+    const validated = {
+      ...parsed,
+      products,
+      product_count: Math.max(0, (parsed.product_count ?? products.length) - (parsed.products.length - products.length)),
+    };
     
     apiCache.set(cacheKey, validated);
     

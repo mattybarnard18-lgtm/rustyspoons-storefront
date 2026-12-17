@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { fetchFromTip4Serv, apiCache } from '@/lib/api-client';
 import { CategoriesResponseSchema } from '@/lib/schemas';
+import { isCheckoutCategory } from '@/lib/checkout-products';
 
 export async function GET(request: NextRequest) {
   try {
@@ -31,7 +32,13 @@ export async function GET(request: NextRequest) {
     }
 
     const data = await response.json();
-    const validated = CategoriesResponseSchema.parse(data);
+    const parsed = CategoriesResponseSchema.parse(data);
+    const categories = parsed.categories.filter((c) => !isCheckoutCategory(c as never));
+    const validated = {
+      ...parsed,
+      categories,
+      categories_count: Math.max(0, (parsed.categories_count ?? categories.length) - (parsed.categories.length - categories.length)),
+    };
     
     apiCache.set(cacheKey, validated);
     

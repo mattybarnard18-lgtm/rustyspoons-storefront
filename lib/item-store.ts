@@ -5,7 +5,7 @@
 import { ITEMS, ITEM_MAP, MAX_QUANTITY, type KitItem } from "@/lib/custom-kit";
 
 /** Tip4Serv donation product that item store orders are paid through. */
-export const ITEM_STORE_PRODUCT_SLUG = "item-store-order";
+export { ITEM_STORE_PRODUCT_SLUG } from "@/lib/checkout-products";
 
 /**
  * One-off items cost this many times the builder's price for one claim.

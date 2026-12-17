@@ -14,6 +14,7 @@ import {
   type KitDraft,
   type Layout,
 } from "@/lib/custom-kit";
+import { CUSTOM_KIT_PRODUCT_SLUG } from "@/lib/checkout-products";
 
 export type DbClient = {
   query: (
@@ -76,7 +77,26 @@ function parseLayout(text: string): Layout | null {
   return null;
 }
 
-type KitOrder = { lineIndex: number; draft: KitDraft; expectedPence: number };
+type KitOrder = { lineIndex: number; draft: KitDraft; expectedPence: number; playerName?: string | null };
+
+/** True when a basket line is the given checkout-only Tip4Serv product. */
+export function isProductLine(line: unknown, slug: string, name: string): boolean {
+  if (!line || typeof line !== "object") return false;
+  const l = line as Record<string, unknown>;
+  const nested = (l.product && typeof l.product === "object" ? l.product : {}) as Record<string, unknown>;
+  const slugs = [l.slug, nested.slug].filter((v) => typeof v === "string");
+  if (slugs.includes(slug)) return true;
+  const names = [l.name, l.product_name, nested.name].filter((v): v is string => typeof v === "string");
+  return names.some((n) => n.trim().toLowerCase() === name.toLowerCase());
+}
+
+/** The amount Tip4Serv charged for one basket line, if it says. */
+export function linePrice(line: unknown): number | null {
+  if (!line || typeof line !== "object") return null;
+  const l = line as Record<string, unknown>;
+  const value = Number(l.donation_amount ?? l.price ?? l.total_price ?? l.amount);
+  return Number.isFinite(value) && value > 0 ? value : null;
+}
 
 function kitOrdersFrom(basket: unknown[], isSubscription: boolean): KitOrder[] {
   const orders: KitOrder[] = [];
@@ -119,6 +139,21 @@ function playerNameFrom(data: Record<string, unknown>): string | null {
 }
 
 /**
+ * What a payment is worth towards an order: the amount charged plus any gift
+ * card, coupon, loyalty points or cart discount Tip4Serv applied.
+ */
+export function paymentValue(data: Record<string, unknown>): { paid: number; currency: string } {
+  const amount = data.amount as { total_paid?: unknown; currency?: unknown } | undefined;
+  const discount = (data.discount && typeof data.discount === "object" ? data.discount : {}) as Record<string, unknown>;
+  const credit = (v: unknown) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : 0);
+  const charged = Number(amount?.total_paid ?? 0);
+  return {
+    paid: charged + credit(discount.discount_amount) + credit(discount.cart_discount_amount),
+    currency: String(amount?.currency || "GBP").toUpperCase(),
+  };
+}
+
+/**
  * Stores every custom kit in a successful payment. Safe to call twice for the
  * same payment. Returns how many kits were recorded.
  */
@@ -131,23 +166,72 @@ export async function recordKitOrders(
     paidAt: Date;
     isSubscription: boolean;
     alreadyRefunded: boolean;
+    /** False for renewals, which must not pick up a new saved kit. */
+    matchCheckouts?: boolean;
   }
 ): Promise<number> {
   const { data } = opts;
   const basket = Array.isArray(data.basket) ? data.basket : Array.isArray(data.products) ? data.products : [];
   const orders = kitOrdersFrom(basket, opts.isSubscription);
-  if (!orders.length) return 0;
 
   const user = (data.user && typeof data.user === "object" ? data.user : {}) as Record<string, unknown>;
   const discordId = typeof user.discord_id === "string" && user.discord_id.trim() ? user.discord_id.trim() : null;
   const steamId = typeof user.steam_id === "string" && user.steam_id.trim() ? user.steam_id.trim() : null;
-  const playerName = playerNameFrom(data);
+  const checkoutName = playerNameFrom(data);
+
+  // Kits whose contents didn't come with the payment: match the kit the
+  // player saved at checkout (same Discord ID, same amount).
+  if (opts.matchCheckouts !== false && discordId) {
+    const kitLines = basket
+      .slice(0, 50)
+      .map((line, lineIndex) => ({ line, lineIndex }))
+      .filter(
+        ({ line, lineIndex }) =>
+          !orders.some((o) => o.lineIndex === lineIndex) && isProductLine(line, CUSTOM_KIT_PRODUCT_SLUG, "Custom kit")
+      );
+    const total = paymentValue(data).paid;
+    for (const { line, lineIndex } of kitLines) {
+      const already = await client.query(
+        `SELECT 1 FROM public.custom_kit_payments WHERE payment_id = $1 AND line_index = $2`,
+        [opts.paymentId, lineIndex]
+      );
+      if (already.rowCount) continue;
+      const amount = linePrice(line) ?? (kitLines.length === 1 ? total : null);
+      const found = await client.query(
+        `SELECT id, draft, player_name FROM public.custom_kit_checkouts
+         WHERE discord_id = $1 AND status = 'pending' AND created_at > NOW() - INTERVAL '14 days'
+         ORDER BY ($2::numeric IS NOT NULL AND ABS(price - $2::numeric) <= 0.01) DESC, created_at DESC
+         LIMIT 1 FOR UPDATE SKIP LOCKED`,
+        [discordId, amount]
+      );
+      const row = found.rows[0];
+      if (!row) {
+        console.warn("Custom kit payment has no saved kit to match", { paymentId: opts.paymentId, lineIndex });
+        continue;
+      }
+      try {
+        const draft = sanitiseDraft(row.draft);
+        const quote = quoteKit(draft);
+        orders.push({
+          lineIndex,
+          draft: { ...draft, name: quote.name },
+          expectedPence: quote.price,
+          playerName: typeof row.player_name === "string" ? row.player_name : null,
+        });
+        await client.query(
+          `UPDATE public.custom_kit_checkouts SET status = 'paid', payment_id = $2, paid_at = NOW() WHERE id = $1`,
+          [row.id, opts.paymentId]
+        );
+      } catch (error) {
+        console.warn("Saved custom kit is not valid:", error instanceof KitError ? error.message : error);
+      }
+    }
+  }
+  if (!orders.length) return 0;
 
   // Tip4Serv charges the product's own price, so check the payment covered
   // what the builder quoted. Underpaid kits wait for staff review.
-  const amount = data.amount as { total_paid?: unknown; currency?: unknown } | undefined;
-  const paid = Number(amount?.total_paid);
-  const currency = String(amount?.currency || "").toUpperCase();
+  const { paid, currency } = paymentValue(data);
   const expectedTotal = orders.reduce((sum, o) => sum + o.expectedPence, 0) / 100;
   const underpaid = currency === "GBP" && Number.isFinite(paid) && paid + 0.01 < expectedTotal;
 
@@ -166,6 +250,7 @@ export async function recordKitOrders(
     );
     if (seen.rowCount) continue;
 
+    const playerName = order.playerName || checkoutName;
     const owner = discordId
       ? `discord:${discordId}`
       : playerName
@@ -230,6 +315,60 @@ export async function recordKitOrders(
     recorded++;
   }
   return recorded;
+}
+
+/**
+ * Gives the monthly kits a subscription paid for another month after a
+ * renewal. A kit that still has 20+ days left isn't extended again, so a
+ * resent renewal event can't add a second month.
+ */
+export async function extendKitSubscription(
+  client: DbClient,
+  paymentId: string,
+  data: Record<string, unknown> = {}
+) {
+  const result = await client.query(
+    `UPDATE public.custom_kit_entitlements
+     SET expires_at = GREATEST(COALESCE(expires_at, NOW()), NOW()) + make_interval(days => $2),
+         updated_at = NOW()
+     WHERE plan = 'monthly'
+       AND status <> 'revoked'
+       AND (expires_at IS NULL OR expires_at < NOW() + INTERVAL '20 days')
+       AND id IN (SELECT entitlement_id FROM public.custom_kit_payments WHERE payment_id = $1)`,
+    [paymentId, MONTHLY_DAYS]
+  );
+  if (result.rowCount) return result.rowCount;
+
+  // Renewals can carry their own payment ID. Then extend the player's
+  // monthly kit that costs what was paid and is due to run out.
+  const user = (data.user && typeof data.user === "object" ? data.user : {}) as Record<string, unknown>;
+  const discordId = typeof user.discord_id === "string" ? user.discord_id.trim() : "";
+  if (!discordId) return 0;
+  const { paid } = paymentValue(data);
+  const fallback = await client.query(
+    `WITH due AS (
+       SELECT id FROM public.custom_kit_entitlements
+       WHERE discord_id = $1 AND plan = 'monthly' AND status <> 'revoked'
+         AND (expires_at IS NULL OR expires_at < NOW() + INTERVAL '20 days')
+         AND ($3::numeric <= 0 OR ABS(expected_price - $3::numeric) <= 0.01)
+       ORDER BY expires_at NULLS FIRST
+       LIMIT 1
+     )
+     UPDATE public.custom_kit_entitlements e
+     SET expires_at = GREATEST(COALESCE(e.expires_at, NOW()), NOW()) + make_interval(days => $2),
+         last_payment_id = $4, updated_at = NOW()
+     FROM due WHERE e.id = due.id
+     RETURNING e.id`,
+    [discordId, MONTHLY_DAYS, Number.isFinite(paid) ? paid : 0, paymentId]
+  );
+  for (const row of fallback.rows) {
+    await client.query(
+      `INSERT INTO public.custom_kit_payments (payment_id, line_index, entitlement_id)
+       VALUES ($1, 0, $2) ON CONFLICT DO NOTHING`,
+      [paymentId, row.id]
+    );
+  }
+  return fallback.rowCount ?? 0;
 }
 
 /** Stops kits paid for by a refunded payment from being claimed. */

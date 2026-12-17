@@ -3,7 +3,15 @@
 
 import { randomBytes } from "node:crypto";
 import { cleanName } from "@/lib/custom-kit";
-import { buildCommands, type DbClient, type KitItemLine } from "@/lib/kit-delivery";
+import {
+  buildCommands,
+  isProductLine,
+  linePrice,
+  paymentValue,
+  type DbClient,
+  type KitItemLine,
+} from "@/lib/kit-delivery";
+import { ITEM_STORE_PRODUCT_SLUG } from "@/lib/checkout-products";
 import { OrderError, quoteOrder } from "@/lib/item-store";
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -73,6 +81,35 @@ export function orderCodesIn(data: Record<string, unknown>): string[] {
 }
 
 /**
+ * Without custom fields (a paid Tip4Serv feature) the order code can't travel
+ * with the payment. Then each Item Store line in the basket is matched to the
+ * buyer's pending order with the same total, or failing that their latest one.
+ */
+async function matchByBuyer(client: DbClient, data: Record<string, unknown>) {
+  const user = (data.user && typeof data.user === "object" ? data.user : {}) as Record<string, unknown>;
+  const discordId = typeof user.discord_id === "string" ? user.discord_id.trim() : "";
+  if (!discordId) return [];
+  const basket = Array.isArray(data.basket) ? data.basket : Array.isArray(data.products) ? data.products : [];
+  const lines = basket.slice(0, 50).filter((l) => isProductLine(l, ITEM_STORE_PRODUCT_SLUG, "Item Store order"));
+  const total = paymentValue(data).paid;
+  const picked: Record<string, unknown>[] = [];
+  for (const line of lines) {
+    const amount = linePrice(line) ?? (lines.length === 1 ? total : null);
+    const found = await client.query(
+      `SELECT id, total, status, payment_id FROM public.item_store_orders
+       WHERE discord_id = $1 AND status = 'pending' AND created_at > NOW() - INTERVAL '7 days'
+         AND NOT (id = ANY($3::bigint[]))
+       ORDER BY ($2::numeric IS NOT NULL AND ABS(total - $2::numeric) <= 0.01) DESC, created_at DESC
+       LIMIT 1 FOR UPDATE`,
+      [discordId, amount, picked.map((o) => o.id)]
+    );
+    if (found.rows[0]) picked.push(found.rows[0]);
+    else console.warn("Item Store payment has no pending order to match", { discordId: discordId.slice(-4) });
+  }
+  return picked;
+}
+
+/**
  * Marks the orders in a successful payment as paid. Safe to call twice.
  * Orders the payment doesn't fully cover are held for staff review.
  */
@@ -81,19 +118,21 @@ export async function recordItemOrderPayment(
   opts: { paymentId: string; data: Record<string, unknown>; mode: string; paidAt: Date; alreadyRefunded: boolean }
 ) {
   const codes = orderCodesIn(opts.data);
-  if (!codes.length) return 0;
-
-  const orders = await client.query(
-    `SELECT id, total, status, payment_id FROM public.item_store_orders
-     WHERE order_code = ANY($1::text[]) FOR UPDATE`,
-    [codes]
-  );
-  const fresh = orders.rows.filter((o) => o.status === "pending");
+  let rows: Record<string, unknown>[] = [];
+  if (codes.length) {
+    const orders = await client.query(
+      `SELECT id, total, status, payment_id FROM public.item_store_orders
+       WHERE order_code = ANY($1::text[]) FOR UPDATE`,
+      [codes]
+    );
+    rows = orders.rows;
+  } else {
+    rows = await matchByBuyer(client, opts.data);
+  }
+  const fresh = rows.filter((o) => o.status === "pending");
   if (!fresh.length) return 0;
 
-  const amount = opts.data.amount as { total_paid?: unknown; currency?: unknown } | undefined;
-  const paid = Number(amount?.total_paid);
-  const currency = String(amount?.currency || "").toUpperCase();
+  const { paid, currency } = paymentValue(opts.data);
   const expected = fresh.reduce((sum, o) => sum + Number(o.total), 0);
   const covered = currency === "GBP" && Number.isFinite(paid) && paid + 0.01 >= expected;
 

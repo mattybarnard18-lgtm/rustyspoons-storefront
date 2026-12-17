@@ -1,6 +1,7 @@
 'use client';
 
 import { useCart } from '@/hooks/use-cart';
+import { sendsCustomFields } from '@/lib/checkout-products';
 import { calculateNumberRangeCharge } from '@/lib/cart-utils';
 import { formatCustomFieldsForDisplay } from '@/lib/cart-utils';
 import { ShoppingCart, Trash2, Plus, Minus, ArrowRight, Loader2 } from 'lucide-react';
@@ -69,7 +70,7 @@ export default function CartPage() {
       }
       
       // Handle custom fields
-      if (item.customFields && Object.keys(item.customFields).length > 0) {
+      if (item.customFields && Object.keys(item.customFields).length > 0 && sendsCustomFields(item.product)) {
         product.customFields = item.customFields;
       }
       
