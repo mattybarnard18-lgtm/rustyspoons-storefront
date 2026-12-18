@@ -80,6 +80,33 @@ site hides it from the shop grid. Delivery is done by the bot, so give it no Tip
 Prices, bulk discounts, bundles and the minimum order are in `lib/item-store.ts` (`ITEM_STORE_MULTIPLIER` is the
 markup over the kit builder's per-claim price).
 
+## Prize Spins (`/prize-spins`)
+
+Paid spins are bought on the site and every prize is claimed with the same `/claim` command.
+
+1. The player logs in with Discord, picks a tier (£3, £5 or £7 a spin), the number of spins (1 to 20) and their
+   gamertag. Checkout saves a pending spin order against their Discord account and adds the Tip4Serv product
+   `prize-spins` to the cart, with the total as the donation amount.
+2. The payment webhook matches the payment to that order by Discord ID and amount, the same way as Item Store orders,
+   and the spins show up on the page. Underpaid orders are held for staff review. A refund cancels unused spins and
+   any prizes from them that haven't been handed out.
+3. Each spin is picked on the server. A player's first 2 spins each wipe use the boosted odds. Every win gets a code
+   like `PS-1A2B3C4D`.
+4. `/claim` (with no kit or order picked) hands out the wins:
+   - **Item prizes** (wood, stones, metal, HQM, C4, rockets, supply signal, test generator) are given in game over
+     RCON. The player has to be online, just like Item Store orders.
+   - **Lifetime Elitekits and VIP** get the same Discord roles Tip4Serv gives for that product (read from the
+     product's delivery actions). This only works when `/claim` is run in the server, and the bot needs the
+     **Manage Roles** permission with its own role above the kit roles. If Discord refuses, the player is asked to
+     screenshot the reply and open a ticket.
+   - **One-time Elitekits and ALL KIT TIMERS RESET** are handed out by staff. `/claim` shows the prize with the win
+     code and the player's Discord name, and asks them to screenshot it and open a ticket.
+   `/kits` lists every win and its status.
+
+**Tip4Serv setup (needed):** create a product with the slug `prize-spins` named "Prize spins". Make it a **donation**
+product with a minimum of £3, in the "Website checkout" category, with no custom fields and no Tip4Serv delivery
+commands. Until it exists, the page shows "Spin checkout opens soon" and demo spins still work.
+
 ## Settings
 
 | Variable | Purpose |
