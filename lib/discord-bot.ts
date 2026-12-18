@@ -10,18 +10,20 @@ import { claimKits, finishClaim, listKits, type DbClient } from "@/lib/kit-deliv
 import { claimItemOrders, finishItemClaim, listItemOrders } from "@/lib/item-orders";
 import { cleanName } from "@/lib/custom-kit";
 import { onlinePlayers, openRcon, replyIsError } from "@/lib/rcon";
+import { buildCommands } from "@/lib/kit-delivery";
+import { finishWin, listWins, lockClaimableWins, productRoles, winItems, type PrizeWin } from "@/lib/prize-spins";
 
 const API = "https://discord.com/api/v10";
 
 export const COMMANDS = [
   {
     name: "kits",
-    description: "Show your custom kits and Item Store orders, and when you can claim them",
+    description: "Show your custom kits, Item Store orders and Prize Spins wins",
     type: 1,
   },
   {
     name: "claim",
-    description: "Claim your custom kits and Item Store orders in game. You need to be online on the server.",
+    description: "Claim your custom kits, Item Store orders and Prize Spins wins. Be online on the server.",
     type: 1,
     options: [
       { type: 4, name: "kit", description: "Only claim this kit number from /kits", required: false, min_value: 1 },
@@ -123,6 +125,7 @@ export type Interaction = {
   type: number;
   token: string;
   data?: { name?: string; options?: { name: string; value: unknown }[] };
+  guild_id?: string;
   member?: { user?: { id: string } };
   user?: { id: string };
 };
@@ -152,6 +155,47 @@ const ORDER_STATUS_TEXT: Record<string, string> = {
   revoked: "🚫 Refunded",
 };
 
+const PRIZE_STATUS_TEXT: Record<string, string> = {
+  pending: "🎁 Ready to claim",
+  failed: "🎁 Ready to claim",
+  processing: "🚚 Being delivered",
+  staff: "🎟️ Waiting for staff (open a ticket)",
+  delivered: "✅ Delivered",
+  revoked: "🚫 Refunded",
+};
+
+const spinsLink = () => `${process.env.NEXT_PUBLIC_SITE_URL || "https://rustyspoons-store.uk"}/prize-spins`;
+
+const prizeLabel = (win: PrizeWin) => {
+  const kind = win.kit_type === "lifetime" ? " (Lifetime)" : win.kit_type === "one_time" ? " (One-time)" : "";
+  return `${win.prize_name.replace(/\s*-\s*(LIFETIME|ONE-TIME)$/i, "").replace(/\s+/g, " ").trim()}${kind}`;
+};
+
+/** Gives a lifetime kit's Discord roles. Returns null when it worked, or what went wrong. */
+async function giveRoles(guildId: string | undefined, userId: string, productId: number | null) {
+  if (!guildId) return "run /claim in the RustySpoons Discord server";
+  if (productId == null) return "this kit has no role set up";
+  let roles: string[];
+  try {
+    roles = await productRoles(productId);
+  } catch (error) {
+    console.error("Reading kit roles from Tip4Serv failed:", error instanceof Error ? error.message : error);
+    return "the store couldn't be reached";
+  }
+  if (!roles.length) return "this kit has no role set up";
+  for (const role of roles) {
+    const response = await fetch(`${API}/guilds/${guildId}/members/${userId}/roles/${role}`, {
+      method: "PUT",
+      headers: { Authorization: `Bot ${botToken()}`, "X-Audit-Log-Reason": "Prize Spins win" },
+    });
+    if (!response.ok) {
+      console.error(`Giving Discord role ${role} failed with HTTP ${response.status}`);
+      return response.status === 403 ? "the bot isn't allowed to give that role" : "Discord didn't accept the role";
+    }
+  }
+  return null;
+}
+
 const storeLink = () => `${process.env.NEXT_PUBLIC_SITE_URL || "https://rustyspoons-store.uk"}/item-store`;
 
 const itemList = (items: { quantity: number; name: string }[], max = 12) => {
@@ -160,19 +204,31 @@ const itemList = (items: { quantity: number; name: string }[], max = 12) => {
 };
 
 export async function kitsReply(db: DbClient, discordId: string) {
-  const [kits, orders] = await Promise.all([
+  const [kits, orders, wins] = await Promise.all([
     listKits(db, { discordId }),
     listItemOrders(db, discordId, { limit: 25 }),
+    listWins(db, discordId, { limit: 25 }),
   ]);
   // Delivered orders only clutter the list: show the last few.
   const open = orders.filter((o) => o.status !== "claimed");
   const done = orders.filter((o) => o.status === "claimed").slice(0, 3);
 
-  if (!kits.length && !orders.length) {
-    return `You don't own any custom kits or Item Store orders yet.\n🛒 Item Store: ${storeLink()}\n🧰 Build a kit: ${shopLink()}`;
+  if (!kits.length && !orders.length && !wins.length) {
+    return `You don't own any custom kits, Item Store orders or prizes yet.\n🛒 Item Store: ${storeLink()}\n🧰 Build a kit: ${shopLink()}\n🎰 Prize Spins: ${spinsLink()}`;
   }
 
   const blocks: string[] = [];
+  const openWins = wins.filter((w) => !["delivered", "revoked"].includes(w.status));
+  const doneWins = wins.filter((w) => w.status === "delivered").slice(0, 3);
+  if (openWins.length || doneWins.length) {
+    blocks.push("__**Prize Spins wins**__");
+    for (const win of [...openWins.slice(0, 10), ...doneWins]) {
+      blocks.push(
+        `**${prizeLabel(win)}**${win.test_purchase ? " (test)" : ""} · \`${win.win_code}\` · ${PRIZE_STATUS_TEXT[win.status] ?? win.status}`
+      );
+    }
+    if (openWins.length > 10) blocks.push(`…and ${openWins.length - 10} more.`);
+  }
   if (kits.length) {
     blocks.push("__**Custom kits**__");
     for (const kit of kits) {
@@ -236,34 +292,74 @@ export async function claimReply(db: DbClient, interaction: Interaction, discord
   ]);
   const readyKits = owned.filter((k) => k.claimable);
   const readyOrders = orders.filter((o) => o.status === "paid");
+  // Prize wins are claimed when no single kit or order was picked.
+  const wantPrizes = kitId == null && orderId == null;
+  const openWins = wantPrizes ? await listWins(db, discordId, { limit: 50, openOnly: true }) : [];
+  const readyWins = openWins.filter((w) => w.status === "pending" || w.status === "failed");
+  const gameWins = readyWins.filter((w) => w.method === "items");
 
-  if (!owned.length && !orders.length) {
+  if (!owned.length && !orders.length && !openWins.length) {
     if (kitId) return `You don't own kit #${kitId}. Use \`/kits\` to see what you own.`;
     if (orderId) return `You don't have Item Store order #${orderId}. Use \`/kits\` to see what you own.`;
-    return `You don't have anything to claim yet.\n🛒 Item Store: ${storeLink()}\n🧰 Build a kit: ${shopLink()}`;
+    return `You don't have anything to claim yet.\n🛒 Item Store: ${storeLink()}\n🧰 Build a kit: ${shopLink()}\n🎰 Prize Spins: ${spinsLink()}`;
   }
 
   const lines: string[] = [];
 
-  if (readyKits.length || readyOrders.length) {
+  // Prizes that don't need the game server: Discord roles and staff hand-outs.
+  if (readyWins.some((w) => w.method !== "items")) {
+    const locked = await lockClaimableWins(db, discordId, ["role", "staff"]);
+    for (const win of locked) {
+      if (win.method === "role" && !interaction.guild_id) {
+        // Roles can only be given inside the server. Keep it ready.
+        await finishWin(db, win.win_id, "pending");
+        lines.push(`👑 **${prizeLabel(win)}** is ready. Run \`/claim\` in the RustySpoons Discord server (not in DMs) to get your kit role.`);
+      } else if (win.method === "role") {
+        const problem = await giveRoles(interaction.guild_id, discordId, win.product_id);
+        if (!problem) {
+          await finishWin(db, win.win_id, "delivered");
+          lines.push(`👑 **${prizeLabel(win)}** is now on your Discord account. Your kit role has been added.`);
+        } else {
+          await finishWin(db, win.win_id, "staff", { error: problem });
+          lines.push(`🎟️ **${prizeLabel(win)}** (win \`${win.win_code}\`) couldn't be added automatically: ${problem}. **Screenshot this message** and open a ticket, and staff will add it.`);
+        }
+      } else {
+        await finishWin(db, win.win_id, "staff");
+        lines.push(`🎟️ **${prizeLabel(win)}** · win \`${win.win_code}\` for <@${discordId}>. **Screenshot this message** and open a ticket, and staff will hand it out.`);
+      }
+    }
+  }
+  for (const win of openWins) {
+    if (win.status === "staff") {
+      lines.push(`🎟️ **${prizeLabel(win)}** (win \`${win.win_code}\`) is waiting for staff. Open a ticket with a screenshot of this message if you haven't yet.`);
+    } else if (win.status === "processing") {
+      lines.push(`🚚 **${prizeLabel(win)}** is already being delivered. If nothing arrived, open a ticket with win \`${win.win_code}\`.`);
+    }
+  }
+
+  if (readyKits.length || readyOrders.length || gameWins.length) {
     // Check the server and the player before starting any cooldown.
     let session: Rcon;
     try {
       session = await openRcon();
     } catch (error) {
-      return `❌ ${error instanceof Error ? error.message : "Could not reach the game server"}. Nothing was used up, try again shortly.`;
+      return [...lines, `❌ ${error instanceof Error ? error.message : "Could not reach the game server"}. Nothing was used up, try again shortly.`].join("\n").slice(0, 1990);
     }
 
     try {
       const online = (await onlinePlayers(session)).map((n) => n.toLowerCase());
       const names = new Set(
-        [...readyKits.map((k) => k.player_name), ...readyOrders.map((o) => o.player_name)].map((n) =>
+        [
+          ...readyKits.map((k) => k.player_name),
+          ...readyOrders.map((o) => o.player_name),
+          ...gameWins.map((w) => w.player_name),
+        ].map((n) =>
           String(deliverTo ?? n ?? "")
         )
       );
       const offline = [...names].filter((n) => n && !online.includes(n.toLowerCase()));
       if (offline.length) {
-        return `❌ **${offline.join(", ")}** isn't online on the server right now. Join the server, then run \`/claim\` again. Nothing was used up.`;
+        return [...lines, `❌ **${offline.join(", ")}** isn't online on the server right now. Join the server, then run \`/claim\` again. Nothing was used up.`].join("\n").slice(0, 1990);
       }
 
       if (readyKits.length) {
@@ -315,10 +411,37 @@ export async function claimReply(db: DbClient, interaction: Interaction, discord
           }
         }
       }
+
+      if (gameWins.length) {
+        const locked = await lockClaimableWins(db, discordId, ["items"]);
+        for (const win of locked) {
+          const player = cleanName(deliverTo || win.player_name).slice(0, 64);
+          if (!player) {
+            await finishWin(db, win.win_id, "pending");
+            lines.push(`❔ **${prizeLabel(win)}** has no gamertag saved. Run \`/claim gamertag:<your gamertag>\`.`);
+            continue;
+          }
+          const commands = buildCommands(player, winItems(win));
+          const { given, problem } = await runCommands(session, commands);
+          if (!problem) {
+            await finishWin(db, win.win_id, "delivered", { playerName: player });
+            lines.push(`🎰 **${prizeLabel(win)}** delivered to ${player}.`);
+          } else if (given === 0) {
+            await finishWin(db, win.win_id, "failed", { error: problem });
+            lines.push(`❌ **${prizeLabel(win)}** couldn't be delivered: ${problem.replace(/[.!]+$/, "")}. It's still yours, run \`/claim\` again.`);
+          } else {
+            // Some items arrived. Mark it delivered so nothing is given twice, and tell staff.
+            await finishWin(db, win.win_id, "delivered", { error: `partly delivered: ${problem}`, playerName: player });
+            console.error(`Prize win ${win.win_code} was only partly delivered: ${problem}`);
+            lines.push(`⚠️ **${prizeLabel(win)}** was only partly delivered. **Screenshot this message** and open a ticket with win \`${win.win_code}\`, and staff will sort out the rest.`);
+          }
+        }
+      }
     } finally {
       session.close();
     }
   }
+
 
   // Explain anything that couldn't be claimed.
   for (const kit of owned) {

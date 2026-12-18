@@ -2,7 +2,15 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
-import { useQuery } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCart } from '@/hooks/use-cart';
+import { useProduct } from '@/hooks/use-api';
+import { discordLoginUrl, useDiscordUser } from '@/hooks/use-discord-user';
+import { DiscordIcon } from '@/components/auth/discord-login';
+import { PRIZE_SPIN_TIERS, MAX_SPINS_PER_ORDER } from '@/lib/prize-spin-tiers';
+import { PRIZE_SPINS_PRODUCT_SLUG } from '@/lib/checkout-products';
+import { cleanName } from '@/lib/custom-kit';
 import {
   Sparkles,
   Volume2,
@@ -19,6 +27,8 @@ import {
   Crown,
   Loader2,
   Package,
+  Gamepad2,
+  ShoppingCart,
 } from 'lucide-react';
 
 type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
@@ -42,11 +52,46 @@ type PrizeSpinsResponse = {
   prizes: Prize[];
 };
 
-const TIERS = [
-  { id: 1, name: 'Tier 1', subtitle: 'Most popular', price: 3 },
-  { id: 2, name: 'Tier 2', subtitle: 'Best balance', price: 5 },
-  { id: 3, name: 'Tier 3', subtitle: 'Best rewards', price: 7 },
-];
+const TIERS = PRIZE_SPIN_TIERS;
+const GAMERTAG_KEY = 'rustyspoons-gamertag';
+
+type WinMethod = 'items' | 'role' | 'staff';
+
+type MyWin = {
+  code: string;
+  prizeId: string;
+  method: WinMethod;
+  status: string;
+  boosted: boolean;
+  wonAt: string;
+  test: boolean;
+};
+
+type MySpins = {
+  user: { id: string } | null;
+  spins?: Record<string, number>;
+  boostedLeft?: number;
+  pendingCheckouts?: number;
+  heldForReview?: number;
+  wins?: MyWin[];
+};
+
+type LastWin = { demo: true } | { demo: false; code: string; method: WinMethod };
+
+const WIN_STATUS: Record<string, string> = {
+  pending: 'Ready · /claim',
+  failed: 'Ready · /claim',
+  processing: 'Delivering',
+  staff: 'Ticket with staff',
+  delivered: 'Delivered',
+  revoked: 'Refunded',
+};
+
+function claimHint(method: WinMethod) {
+  if (method === 'items') return 'Join the server, then run /claim in our Discord and it lands in your inventory.';
+  if (method === 'role') return 'Run /claim in our Discord and the kit role is added to your account for good.';
+  return 'Run /claim in our Discord, screenshot the reply with your win code and open a ticket. Staff will hand it out.';
+}
 
 function formatPrice(value: number) {
   return `£${Number.isInteger(value) ? value : value.toFixed(2)}`;
@@ -262,6 +307,16 @@ export default function PrizeSpinsPage() {
   const [showResult, setShowResult] = useState(false);
   const [history, setHistory] = useState<{ prize: Prize; at: number; boosted: boolean }[]>([]);
   const [demoSpinsThisWipe, setDemoSpinsThisWipe] = useState(0);
+  const [gamertag, setGamertag] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [lastWin, setLastWin] = useState<LastWin>({ demo: true });
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const addToCart = useCart((s) => s.addItem);
+  const setDonation = useCart((s) => s.updateDonationAmount);
+  const { user, loginEnabled, isLoading: userLoading } = useDiscordUser();
+  const { data: spinProduct } = useProduct(PRIZE_SPINS_PRODUCT_SLUG, true);
   const viewportRef = useRef<HTMLDivElement>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -275,12 +330,34 @@ export default function PrizeSpinsPage() {
     staleTime: 1000 * 60 * 5,
   });
 
+  const { data: mine } = useQuery<MySpins>({
+    queryKey: ['prize-spins', 'me', user?.id ?? null],
+    queryFn: async () => {
+      const res = await fetch('/api/prize-spins/me', { cache: 'no-store' });
+      if (!res.ok) throw new Error('Failed to load your spins');
+      return res.json();
+    },
+    enabled: !!user,
+    // Spins appear once Tip4Serv's payment webhook arrives, so check back after checkout.
+    refetchInterval: (query) => ((query.state.data?.pendingCheckouts ?? 0) > 0 ? 8000 : false),
+  });
+
+  useEffect(() => {
+    const saved = localStorage.getItem(GAMERTAG_KEY);
+    if (saved) setGamertag(saved);
+  }, []);
+
+  const spinsLeft = mine?.spins?.[String(selectedTier)] ?? 0;
+  const totalSpinsLeft = Object.values(mine?.spins ?? {}).reduce((a, b) => a + b, 0);
+  const prizeById = useMemo(() => new Map((data?.prizes ?? []).map((p) => [p.id, p])), [data]);
+
   const tierPrizes = useMemo(
     () => (data?.prizes ?? []).filter((p) => p.tier === selectedTier),
     [data, selectedTier]
   );
 
   const boostedLimit = data?.boostedSpinsPerWipe ?? 2;
+  const boostedLeft = user && mine ? mine.boostedLeft ?? 0 : Math.max(0, boostedLimit - demoSpinsThisWipe);
   const countdown = useCountdown(data?.nextWipe ?? null);
 
   const idleReel = useMemo(() => buildReel(tierPrizes), [tierPrizes]);
@@ -309,11 +386,7 @@ export default function PrizeSpinsPage() {
     setSelectedTier(id);
   };
 
-  const spin = () => {
-    if (spinning || !tierPrizes.length) return;
-    const boosted = demoSpinsThisWipe < boostedLimit;
-    const prize = pickWeighted(tierPrizes, boosted ? 'boostedOdds' : 'standardOdds');
-
+  const animateTo = (prize: Prize, boosted: boolean, win: LastWin) => {
     // Snap back to the start without animation, then spin to the winner
     setWinner(null);
     setShowResult(false);
@@ -333,11 +406,93 @@ export default function PrizeSpinsPage() {
       setSpinning(false);
       setWinner(prize);
       setShowResult(true);
-      setDemoSpinsThisWipe((n) => n + 1);
-      setHistory((h) => [{ prize, at: Date.now(), boosted }, ...h].slice(0, 10));
+      setLastWin(win);
+      if (win.demo) {
+        setDemoSpinsThisWipe((n) => n + 1);
+        setHistory((h) => [{ prize, at: Date.now(), boosted }, ...h].slice(0, 10));
+      } else {
+        queryClient.invalidateQueries({ queryKey: ['prize-spins', 'me'] });
+      }
       if (sound) playWinSound(prize.rarity);
     }, SPIN_MS + 100);
   };
+
+  const demoSpin = () => {
+    if (spinning || !tierPrizes.length) return;
+    const boosted = demoSpinsThisWipe < boostedLimit;
+    const prize = pickWeighted(tierPrizes, boosted ? 'boostedOdds' : 'standardOdds');
+    animateTo(prize, boosted, { demo: true });
+  };
+
+  const realSpin = async () => {
+    if (spinning || busy || !tierPrizes.length) return;
+    setError(null);
+    setBusy(true);
+    try {
+      const res = await fetch('/api/prize-spins/spin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tier: selectedTier }),
+      });
+      const result = await res.json().catch(() => null);
+      if (!res.ok || !result?.prizeId) {
+        setError(result?.error || "The spin didn't go through and nothing was used. Try again.");
+        return;
+      }
+      queryClient.setQueryData<MySpins>(['prize-spins', 'me', user?.id ?? null], (prev) =>
+        prev ? { ...prev, ...result.summary } : prev
+      );
+      const prize = prizeById.get(result.prizeId) ?? tierPrizes[0];
+      animateTo(prize, Boolean(result.boosted), { demo: false, code: result.winCode, method: result.method });
+    } catch {
+      setError("The spin didn't go through. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const spinAgain = () => (lastWin.demo ? demoSpin() : realSpin());
+
+  const buySpins = async () => {
+    setError(null);
+    if (!user) {
+      window.location.href = discordLoginUrl('/prize-spins');
+      return;
+    }
+    const tag = cleanName(gamertag).slice(0, 64);
+    if (tag.length < 2) {
+      setError('Enter the gamertag you play on, so /claim knows who to send your prizes to.');
+      return;
+    }
+    if (!spinProduct) {
+      setError("Spin checkout isn't open yet. Please try again later or ask in the Discord.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await fetch('/api/prize-spins/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tier: selectedTier, quantity, gamertag: tag }),
+      });
+      const order = await res.json().catch(() => null);
+      if (!res.ok || !order?.id) {
+        setError(order?.error || "Couldn't start your order. Try again in a minute.");
+        return;
+      }
+      localStorage.setItem(GAMERTAG_KEY, tag);
+      const fields = { spin_order: String(order.id) };
+      addToCart(spinProduct, 1, fields);
+      setDonation(spinProduct.id, Number(order.total), fields);
+      router.push('/cart');
+    } catch {
+      setError("Couldn't start your order. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const checkoutOpen = Boolean(data?.enabled && spinProduct);
 
   const rarityTotals = useMemo(
     () =>
@@ -435,14 +590,14 @@ export default function PrizeSpinsPage() {
         <div className="mx-auto mb-4 flex max-w-[1500px] flex-wrap items-center justify-center gap-2 text-[10px] font-black uppercase tracking-widest">
           <span
             className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 ring-1 ${
-              demoSpinsThisWipe < boostedLimit
+              boostedLeft > 0
                 ? 'bg-amber-400/10 text-amber-300 ring-amber-400/40'
                 : 'bg-white/[0.04] text-white/50 ring-white/10'
             }`}
           >
             <Zap size={12} />
-            {demoSpinsThisWipe < boostedLimit
-              ? `Boosted odds · ${boostedLimit - demoSpinsThisWipe} of ${boostedLimit} left this wipe`
+            {boostedLeft > 0
+              ? `Boosted odds · ${boostedLeft} of ${boostedLimit} left this wipe`
               : 'Standard odds'}
           </span>
           {countdown && (
@@ -532,8 +687,8 @@ export default function PrizeSpinsPage() {
               </div>
             </div>
             <button
-              onClick={() => setQuantity(Math.min(20, quantity + 1))}
-              disabled={quantity >= 20}
+              onClick={() => setQuantity(Math.min(MAX_SPINS_PER_ORDER, quantity + 1))}
+              disabled={quantity >= MAX_SPINS_PER_ORDER}
               aria-label="More spins"
               className="rounded-xl border border-orange-500/30 bg-orange-500/10 p-3 text-orange-400 transition hover:bg-orange-500/20 disabled:opacity-30"
             >
@@ -541,26 +696,83 @@ export default function PrizeSpinsPage() {
             </button>
           </div>
 
-          <button
-            disabled
-            className="mt-7 flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-orange-400/40 bg-gradient-to-r from-orange-600 to-amber-600 px-6 py-4 text-sm font-black uppercase tracking-wider text-white opacity-60"
-          >
-            <Lock size={16} />
-            Buy {quantity} {quantity === 1 ? 'spin' : 'spins'} ·{' '}
-            {formatPrice((TIERS.find((t) => t.id === selectedTier)?.price ?? 0) * quantity)} · Coming
-            soon
-          </button>
+          {user && (
+            <label className="mt-7 block w-full">
+              <span className="mb-1.5 flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-white/45">
+                <Gamepad2 size={13} /> Send prizes to gamertag
+              </span>
+              <input
+                value={gamertag}
+                onChange={(e) => setGamertag(e.target.value)}
+                maxLength={64}
+                placeholder="Your in-game name"
+                className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white outline-none transition placeholder:text-white/25 focus:border-orange-400/60"
+              />
+            </label>
+          )}
 
           <button
-            onClick={spin}
-            disabled={spinning || !tierPrizes.length}
+            onClick={buySpins}
+            disabled={busy || spinning || userLoading || (!user && !loginEnabled) || (!!user && !checkoutOpen)}
+            className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-orange-400/40 bg-gradient-to-r from-orange-600 to-amber-600 px-6 py-4 text-sm font-black uppercase tracking-wider text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {!user ? (
+              <>
+                <DiscordIcon size={16} /> {loginEnabled ? 'Log in with Discord to buy spins' : 'Discord login unavailable'}
+              </>
+            ) : !checkoutOpen ? (
+              <>
+                <Lock size={16} /> Spin checkout opens soon
+              </>
+            ) : (
+              <>
+                {busy ? <Loader2 className="animate-spin" size={16} /> : <ShoppingCart size={16} />}
+                Buy {quantity} {quantity === 1 ? 'spin' : 'spins'} ·{' '}
+                {formatPrice((TIERS.find((t) => t.id === selectedTier)?.price ?? 0) * quantity)}
+              </>
+            )}
+          </button>
+
+          {user && spinsLeft > 0 && (
+            <button
+              onClick={realSpin}
+              disabled={spinning || busy || !tierPrizes.length}
+              className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-amber-300/60 bg-amber-400/15 px-6 py-4 text-sm font-black uppercase tracking-wider text-amber-200 shadow-[0_0_30px_rgba(251,191,36,0.2)] transition hover:bg-amber-400/25 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {spinning || busy ? <Loader2 className="animate-spin" size={16} /> : <Sparkles size={16} />}
+              {spinning ? 'Spinning…' : `Spin for real · ${spinsLeft} left`}
+            </button>
+          )}
+
+          {user && spinsLeft === 0 && totalSpinsLeft > 0 && (
+            <p className="mt-3 text-center text-[11px] text-amber-200/80">
+              You have {totalSpinsLeft} paid {totalSpinsLeft === 1 ? 'spin' : 'spins'} on another tier. Switch tier to use{' '}
+              {totalSpinsLeft === 1 ? 'it' : 'them'}.
+            </p>
+          )}
+          {user && (mine?.pendingCheckouts ?? 0) > 0 && totalSpinsLeft === 0 && (
+            <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[11px] text-white/50">
+              <Loader2 className="animate-spin" size={12} /> Paid? Your spins show up here a moment after payment.
+            </p>
+          )}
+          {user && (mine?.heldForReview ?? 0) > 0 && (
+            <p className="mt-3 text-center text-[11px] text-amber-200/80">
+              A spin payment is held for staff review. Open a ticket in the Discord and staff will check it.
+            </p>
+          )}
+          {error && <p className="mt-3 text-center text-xs font-semibold text-red-400">{error}</p>}
+
+          <button
+            onClick={demoSpin}
+            disabled={spinning || busy || !tierPrizes.length}
             className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-6 py-3.5 text-xs font-black uppercase tracking-wider text-white/85 transition hover:border-orange-400/60 hover:text-orange-300 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {spinning ? <Loader2 className="animate-spin" size={15} /> : <Play size={15} />}
-            {spinning ? 'Spinning…' : 'Try a free demo spin'}
+            <Play size={15} />
+            Try a free demo spin
           </button>
           <p className="mt-3 text-center text-[11px] text-white/35">
-            Demo spins are just for fun and don&apos;t award prizes.
+            Demo spins are just for fun and don&apos;t award prizes. Paid spins are picked on our server, and
+            every win is claimed with <span className="font-bold text-white/60">/claim</span> in our Discord.
           </p>
         </section>
 
@@ -658,7 +870,40 @@ export default function PrizeSpinsPage() {
             <Trophy className="text-orange-400" size={19} />
             <h2 className="text-sm font-black uppercase tracking-wide">Your recent spins</h2>
           </div>
-          {history.length === 0 ? (
+          {(mine?.wins?.length ?? 0) > 0 && (
+            <ul className="mt-5 divide-y divide-white/[0.06] border-t border-white/[0.06]">
+              {mine!.wins!.map((w) => {
+                const prize = prizeById.get(w.prizeId);
+                if (!prize) return null;
+                return (
+                  <li key={w.code} className="flex items-center gap-3 py-3">
+                    <div className="flex h-10 w-10 items-center justify-center">
+                      <PrizeArt prize={prize} size={40} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-xs font-black uppercase">{displayName(prize)}</div>
+                      <div className="mt-1 flex flex-wrap items-center gap-2">
+                        <KitBadge prize={prize} />
+                        <span className={`text-[9px] font-black uppercase ${RARITY_STYLE[prize.rarity].text}`}>
+                          {RARITY_STYLE[prize.rarity].label}
+                        </span>
+                        <span className="font-mono text-[10px] text-white/40">{w.code}</span>
+                      </div>
+                    </div>
+                    <span
+                      className={`text-right text-[10px] font-black uppercase tracking-widest ${
+                        w.status === 'pending' || w.status === 'failed' ? 'text-amber-300' : 'text-white/40'
+                      }`}
+                    >
+                      {WIN_STATUS[w.status] ?? w.status}
+                      {w.test ? ' · Test' : ''}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {history.length === 0 && (mine?.wins?.length ?? 0) > 0 ? null : history.length === 0 ? (
             <div className="mt-6 border-t border-white/[0.06] pt-5 text-center text-sm text-white/35">
               No spins yet. Your results show up here.
             </div>
@@ -715,17 +960,24 @@ export default function PrizeSpinsPage() {
             <div className="mt-3 flex justify-center">
               <KitBadge prize={winner} />
             </div>
-            <p className="mt-5 text-xs text-white/45">
-              This was a demo spin, so no prize was awarded.
-            </p>
+            {lastWin.demo ? (
+              <p className="mt-5 text-xs text-white/45">This was a demo spin, so no prize was awarded.</p>
+            ) : (
+              <div className="mt-5 rounded-xl border border-amber-300/30 bg-amber-400/10 p-3 text-left text-xs text-amber-100/90">
+                <div className="font-black uppercase tracking-widest text-amber-300">
+                  It&apos;s yours · <span className="font-mono">{lastWin.code}</span>
+                </div>
+                <p className="mt-1.5">{claimHint(lastWin.method)}</p>
+              </div>
+            )}
             <button
               onClick={() => {
                 setShowResult(false);
-                spin();
+                if (lastWin.demo || spinsLeft > 0) spinAgain();
               }}
               className="mt-6 w-full rounded-xl bg-gradient-to-r from-orange-600 to-amber-600 px-6 py-3 text-xs font-black uppercase tracking-wider"
             >
-              Spin again
+              {lastWin.demo ? 'Spin again' : spinsLeft > 0 ? `Spin again · ${spinsLeft} left` : 'Buy more spins'}
             </button>
           </div>
         </div>

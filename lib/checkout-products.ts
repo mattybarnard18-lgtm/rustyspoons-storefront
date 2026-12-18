@@ -3,9 +3,10 @@
 
 export const ITEM_STORE_PRODUCT_SLUG = "item-store-order";
 export const CUSTOM_KIT_PRODUCT_SLUG = "custom-kit";
+export const PRIZE_SPINS_PRODUCT_SLUG = "prize-spins";
 export const CHECKOUT_CATEGORY_SLUG = "website-checkout";
 
-const HIDDEN_SLUGS = new Set([ITEM_STORE_PRODUCT_SLUG, CUSTOM_KIT_PRODUCT_SLUG]);
+const HIDDEN_SLUGS = new Set([ITEM_STORE_PRODUCT_SLUG, CUSTOM_KIT_PRODUCT_SLUG, PRIZE_SPINS_PRODUCT_SLUG]);
 
 type CategoryLike = { id?: unknown; slug?: unknown };
 type ProductLike = { slug?: unknown; category?: unknown };

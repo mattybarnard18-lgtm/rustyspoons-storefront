@@ -10,6 +10,7 @@ import {
 import { recordItemOrderPayment, revokeItemOrders } from "@/lib/item-orders";
 import { announceTierUp, claimTierUp } from "@/lib/loyalty";
 import { recordStoreSpecials } from "@/lib/store-specials";
+import { recordSpinPayment, revokeSpinOrders } from "@/lib/prize-spins";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -497,6 +498,14 @@ export async function POST(request: NextRequest) {
         alreadyRefunded,
       });
 
+      await recordSpinPayment(client, {
+        paymentId,
+        data: data as Record<string, unknown>,
+        mode,
+        paidAt,
+        alreadyRefunded,
+      });
+
       // Loyalty tiers only count live payments.
       const discordId = user?.discord_id?.trim();
       if (mode === "live" && !alreadyRefunded && discordId) {
@@ -517,6 +526,7 @@ export async function POST(request: NextRequest) {
 
       await revokeKitOrders(client, paymentId);
       await revokeItemOrders(client, paymentId);
+      await revokeSpinOrders(client, paymentId);
     }
 
     await client.query(

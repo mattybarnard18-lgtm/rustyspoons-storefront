@@ -92,3 +92,9 @@ export async function recordStoreSpecials(
   }
   return saved;
 }
+
+/** The game items a store special product gives, or null if it isn't one. */
+export function specialItems(productId: number | null | undefined): KitItemLine[] | null {
+  const special = productId == null ? undefined : byId.get(productId);
+  return special ? special.items.map((i) => ({ ...i })) : null;
+}
