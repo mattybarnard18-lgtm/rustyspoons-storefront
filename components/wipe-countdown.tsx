@@ -3,9 +3,10 @@
 
 import { useEffect, useState } from "react";
 
-const ANCHOR = new Date(Date.UTC(2026, 11, 17));
-const WIPE_INTERVAL_DAYS = 14;
-const WIPE_HOUR = 19;
+// Any Monday works as the anchor: wipes repeat every 7 days from here.
+const ANCHOR = new Date(Date.UTC(2026, 11, 21));
+const WIPE_INTERVAL_DAYS = 7;
+const WIPE_HOUR = 16;
 const TIME_ZONE = "Europe/London";
 
 function getLondonDate(date: Date) {
@@ -170,7 +171,7 @@ export default function WipeCountdown({ showLastWipe = true }: WipeCountdownProp
       </div>
 
       <p className="mt-2 text-xs text-[#8b8b96]">
-        Every other Thursday · 19:00 UK
+        Every Monday · 16:00 UK
         {showLastWipe && (
           <>
             <span className="mx-1.5 text-[#3a3a44]">/</span>

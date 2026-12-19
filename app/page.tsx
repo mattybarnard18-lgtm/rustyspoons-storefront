@@ -153,7 +153,7 @@ export default function HomePage() {
 
           <p className="mt-7 max-w-xl text-base leading-7 text-[#a6a6b0] sm:text-lg">
             RustySpoons Remastered is a Rust Console community with
-            fortnightly wipes, live events and a store packed with kits to
+            weekly wipes every Monday, live events and a store packed with kits to
             get you started.
           </p>
 
