@@ -26,7 +26,7 @@ const faqs: { group: string; items: { q: string; a: ReactNode }[] }[] = [
         q: 'How often does RR1 wipe?',
         a: (
           <p>
-            RR1 wipes every two weeks, on Thursday at 7pm UK time. The countdown on the <Link href="/">homepage</Link> always shows
+            RR1 wipes every week, on Monday at 4pm UK time. The countdown on the <Link href="/">homepage</Link> always shows
             the next wipe. Wipe times can occasionally change for game updates; any change is announced on {discordLink}.
           </p>
         ),

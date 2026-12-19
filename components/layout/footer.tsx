@@ -40,7 +40,7 @@ export function Footer({ initialStore }: FooterProps) {
             </p>
             <p className="mt-3 max-w-sm text-sm leading-6 text-[#8b8b96]">
               Rust Console Edition community on PlayStation and Xbox.
-              Fortnightly wipes, live events and kits to get you started.
+              Weekly wipes every Monday, live events and kits to get you started.
             </p>
 
             {socials.length > 0 && (
